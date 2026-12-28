@@ -117,6 +117,13 @@ fi
 if ! command -v mariadbd >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1 \
    || ! command -v redis-server >/dev/null 2>&1; then
   echo "== Installing MariaDB / PostgreSQL / Redis / Tesseract (apt) =="
+  # Codespaces images ship a yarn apt source whose signing key is missing,
+  # which makes apt-get update fail ("repository is not signed"). We don't
+  # need yarn, so drop that source if present (idempotent).
+  if [ -f /etc/apt/sources.list.d/yarn.list ]; then
+    echo "Removing broken yarn apt source (missing signing key; yarn not needed)."
+    sudo rm -f /etc/apt/sources.list.d/yarn.list
+  fi
   sudo apt-get update -qq
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
     mariadb-server postgresql redis-server tesseract-ocr curl unzip

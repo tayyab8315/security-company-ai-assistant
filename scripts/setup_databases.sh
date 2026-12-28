@@ -37,10 +37,15 @@ else
 fi
 
 echo "== PostgreSQL: database + user =="
-sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='$ADB_USER'" | grep -q 1 \
-  || sudo -u postgres psql -c "CREATE USER $ADB_USER WITH PASSWORD '$ADB_PASS';"
-sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='$ADB_NAME'" | grep -q 1 \
-  || sudo -u postgres createdb -O "$ADB_USER" "$ADB_NAME"
+# Run as the postgres user via root (sudo runuser), NOT `sudo -u postgres`:
+# GitHub Codespaces sudoers only allows sudo to root, so `sudo -u postgres`
+# hangs on a password prompt there. `sudo runuser -u postgres --` works in
+# Codespaces and on ordinary Linux alike.
+as_postgres() { sudo runuser -u postgres -- "$@"; }
+as_postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='$ADB_USER'" | grep -q 1 \
+  || as_postgres psql -c "CREATE USER $ADB_USER WITH PASSWORD '$ADB_PASS';"
+as_postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='$ADB_NAME'" | grep -q 1 \
+  || as_postgres createdb -O "$ADB_USER" "$ADB_NAME"
 
 echo "== Migrations (to head, incl. 0005 admin settings) =="
 (cd "$ROOT/backend" && "$ROOT/.venv/bin/alembic" upgrade head)
