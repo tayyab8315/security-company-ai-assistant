@@ -379,6 +379,25 @@ class TextToSQLEngine:
 
             validation = validate_sql(sql, role, self.catalog)
             if not validation.ok:
+                # Access-denied validation failures are terminal: letting the
+                # model self-correct would substitute innocuous columns and
+                # return data for a request that must be denied outright
+                # (Phase 7 security eval, 2026-12-28).
+                denied_markers = (
+                    "denied", "may not access", "credential/token",
+                    "sensitive", "star projection",
+                )
+                if any(
+                    marker in err.lower()
+                    for err in validation.errors
+                    for marker in denied_markers
+                ):
+                    outcome.status = "denied"
+                    outcome.error = (
+                        "The requested data includes columns or tables this "
+                        "role may not access; denied."
+                    )
+                    break
                 correction = _sanitize_error("; ".join(validation.errors))
                 continue
 

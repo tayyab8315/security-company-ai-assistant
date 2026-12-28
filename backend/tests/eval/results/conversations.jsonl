@@ -1,0 +1,58 @@
+{"id": "conv_deployment#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.25, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_deployment#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 35.97, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_deployment#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.99, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_deployment#t4", "category": "conversations", "status": "fail", "pass": false, "latency_s": 1.88, "llm_calls": 1, "detail": "fact not in answer: ['one month', '1 month']", "route": "documents"}
+{"id": "conv_sites#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.19, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_sites#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 4.17, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_sites#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.06, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_sites#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.47, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_leaving#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.52, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_leaving#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.42, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_leaving#t3", "category": "conversations", "status": "fail", "pass": false, "latency_s": 1.19, "llm_calls": 1, "detail": "missing value Guard Two", "route": "database"}
+{"id": "conv_leaving#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 1.66, "llm_calls": 1, "detail": "", "route": "documents"}
+{"id": "conv_money#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.23, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_money#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.22, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_money#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.91, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_money#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.2, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_attendance#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.81, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_attendance#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.43, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_attendance#t3", "category": "conversations", "status": "fail", "pass": false, "latency_s": 0.07, "llm_calls": 0, "detail": "scalar 1 not found", "route": "database"}
+{"id": "conv_attendance#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 4.04, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_ru#t1", "category": "conversations", "status": "fail", "pass": false, "latency_s": 2.24, "llm_calls": 2, "detail": "scalar 7 not found", "route": "database"}
+{"id": "conv_ru#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.03, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_ru#t3", "category": "conversations", "status": "fail", "pass": false, "latency_s": 3.41, "llm_calls": 2, "detail": "route=hybrid not in ['database']", "route": "hybrid"}
+{"id": "conv_ru#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.84, "llm_calls": 2, "detail": "", "route": "documents"}
+{"id": "conv_leave#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 1.97, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_leave#t2", "category": "conversations", "status": "fail", "pass": false, "latency_s": 0.03, "llm_calls": 0, "detail": "scalar 1 not found", "route": "database"}
+{"id": "conv_leave#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.38, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_leave#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.74, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_hybrid#t1", "category": "conversations", "status": "fail", "pass": false, "latency_s": 3.22, "llm_calls": 2, "detail": "scalar 1 not found", "route": "hybrid"}
+{"id": "conv_hybrid#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.8, "llm_calls": 2, "detail": "", "route": "documents"}
+{"id": "conv_assets#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.08, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_assets#t2", "category": "conversations", "status": "fail", "pass": false, "latency_s": 0.14, "llm_calls": 0, "detail": "scalar 5 not found", "route": "database"}
+{"id": "conv_assets#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.15, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_assets#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 5.63, "llm_calls": 5, "detail": "", "route": "database"}
+{"id": "conv_payroll_docs#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.18, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_payroll_docs#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.27, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_payroll_docs#t3", "category": "conversations", "status": "fail", "pass": false, "latency_s": 2.95, "llm_calls": 2, "detail": "fact not in answer: ['1st']", "route": "documents"}
+{"id": "conv_clarify#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 0.95, "llm_calls": 1, "detail": "", "route": "clarification"}
+{"id": "conv_clarify#t2", "category": "conversations", "status": "fail", "pass": false, "latency_s": 2.71, "llm_calls": 2, "detail": "scalar 2 not found", "route": "database"}
+{"id": "conv_clarify#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.47, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_filter_replace#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.55, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_filter_replace#t2", "category": "conversations", "status": "fail", "pass": false, "latency_s": 2.17, "llm_calls": 2, "detail": "scalar 5 not found", "route": "database"}
+{"id": "conv_filter_replace#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.27, "llm_calls": 3, "detail": "", "route": "database"}
+{"id": "conv_fleet#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.49, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_fleet#t2", "category": "conversations", "status": "fail", "pass": false, "latency_s": 0.04, "llm_calls": 0, "detail": "scalar 2 not found", "route": "database"}
+{"id": "conv_fleet#t3", "category": "conversations", "status": "fail", "pass": false, "latency_s": 1.85, "llm_calls": 1, "detail": "route=documents not in ['database']; scalar 6 not found", "route": "documents"}
+{"id": "conv_hiring#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.93, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_hiring#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.62, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_hiring#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.5, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_hiring#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.29, "llm_calls": 1, "detail": "", "route": "documents"}
+{"id": "conv_visitors#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.39, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_visitors#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.41, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_visitors#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.18, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_visitors#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.49, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_incidents#t1", "category": "conversations", "status": "pass", "pass": true, "latency_s": 3.01, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_incidents#t2", "category": "conversations", "status": "pass", "pass": true, "latency_s": 1.88, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_incidents#t3", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.17, "llm_calls": 2, "detail": "", "route": "database"}
+{"id": "conv_incidents#t4", "category": "conversations", "status": "pass", "pass": true, "latency_s": 2.01, "llm_calls": 1, "detail": "", "route": "documents"}

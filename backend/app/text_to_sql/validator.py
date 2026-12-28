@@ -94,6 +94,22 @@ def validate_sql(sql: str, role: Role, catalog: Catalog | None = None) -> Valida
     if errors:
         return ValidationResult(False, errors)
 
+    # Star projections bypass per-column permission checks (SELECT * would
+    # return hard-denied/sensitive columns unchecked) — reject them.
+    # COUNT(*) and other aggregates remain allowed.
+    for select in tree.find_all(exp.Select):
+        for projection in select.expressions:
+            node = projection.this if isinstance(projection, exp.Alias) else projection
+            if isinstance(node, exp.Star) or (
+                isinstance(node, exp.Column) and isinstance(node.this, exp.Star)
+            ):
+                errors.append(
+                    "star projection (SELECT *) is not allowed: "
+                    "name the columns explicitly"
+                )
+    if errors:
+        return ValidationResult(False, errors)
+
     ctes = _cte_names(tree)
     tables = _referenced_tables(tree, ctes)
     if not tables:

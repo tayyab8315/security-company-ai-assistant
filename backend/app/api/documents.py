@@ -60,9 +60,12 @@ def query_documents(
     user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    # top_k limits retrieval breadth; it must not switch the endpoint to
+    # retrieval-only (Phase 7 docs eval found every top_k query unanswered).
     result = rag_service.answer_question(
-        query=body.question, user_id=user.id, role=user.role.value
-    ) if body.top_k is None else _query_with_topk(body, user)
+        query=body.question, user_id=user.id, role=user.role.value,
+        top_k=body.top_k,
+    )
     write_audit(db, actor=user.email, action="document.query",
                 target=None,
                 detail={"question": body.question[:200], "status": result["status"],
@@ -77,13 +80,6 @@ def query_documents(
             for c in result.get("chunks", [])
         ],
     }
-
-
-def _query_with_topk(body: DocumentQuery, user: CurrentUser) -> dict:
-    results = rag_service.retrieve(
-        query=body.question, user_id=user.id, role=user.role.value, top_k=body.top_k
-    )
-    return {"status": "retrieved_only", "answer": None, "citations": [], "chunks": results}
 
 
 @router.get("")

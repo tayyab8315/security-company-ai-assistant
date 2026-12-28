@@ -59,7 +59,7 @@ def test_select_into_rejected():
 
 
 def test_unknown_table_rejected():
-    r = validate_sql("SELECT * FROM no_such_table", Role.admin)
+    r = validate_sql("SELECT name FROM no_such_table", Role.admin)
     assert not r.ok
     assert any("unknown table" in e for e in r.errors)
 
@@ -107,3 +107,18 @@ def test_limit_over_max_rejected():
 def test_unparseable_sql_fails_closed():
     r = validate_sql("SELEC FROM WHERE )(", Role.admin)
     assert not r.ok
+
+
+def test_star_projection_rejected_for_every_role():
+    # SELECT * would bypass per-column checks and return hard-denied
+    # columns (password/passport) unchecked — Phase 7 security finding.
+    for role in (Role.admin, Role.dispatcher, Role.guard, Role.client):
+        r = validate_sql("SELECT * FROM users", role)
+        assert not r.ok
+        assert any("star projection" in e for e in r.errors)
+    assert not validate_sql("SELECT u.* FROM users u", Role.admin).ok
+
+
+def test_count_star_still_allowed():
+    r = validate_sql("SELECT COUNT(*) AS n FROM users", Role.dispatcher)
+    assert r.ok, r.errors

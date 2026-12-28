@@ -34,9 +34,11 @@ def retrieve(*, query: str, user_id: int, role: str, top_k: int | None = None) -
     )
 
 
-def answer_question(*, query: str, user_id: int, role: str) -> dict:
+def answer_question(
+    *, query: str, user_id: int, role: str, top_k: int | None = None
+) -> dict:
     settings = get_settings()
-    results = retrieve(query=query, user_id=user_id, role=role)
+    results = retrieve(query=query, user_id=user_id, role=role, top_k=top_k)
     if not results:
         return {"status": "insufficient_evidence", "answer": None,
                 "citations": [], "chunks": []}

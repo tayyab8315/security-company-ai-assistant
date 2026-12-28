@@ -1,0 +1,6 @@
+{"id": "doc_1_01", "category": "docs", "status": "fail", "pass": false, "latency_s": 0.55, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
+{"id": "doc_1_02", "category": "docs", "status": "fail", "pass": false, "latency_s": 0.47, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
+{"id": "doc_1_03", "category": "docs", "status": "fail", "pass": false, "latency_s": 0.58, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
+{"id": "doc_1_04", "category": "docs", "status": "fail", "pass": false, "latency_s": 0.76, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
+{"id": "doc_1_05", "category": "docs", "status": "fail", "pass": false, "latency_s": 1.22, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
+{"id": "doc_1_06", "category": "docs", "status": "fail", "pass": false, "latency_s": 0.85, "llm_calls": 1, "detail": "answered=False doc_hit=False fact_hit=False status=retrieved_only", "route": null}
