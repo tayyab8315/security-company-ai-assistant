@@ -81,11 +81,11 @@ def test_hard_denied_token_rejected_for_admin_too():
     assert not r.ok
 
 
-def test_sensitive_column_rejected_for_guard_allowed_for_admin():
+def test_sensitive_column_rejected_for_every_role():
     # users.passport_number is flagged sensitive in the catalog.
     sql = "SELECT passport_number FROM users WHERE user_id = 3"
-    assert not validate_sql(sql, Role.guard).ok
-    assert validate_sql(sql, Role.admin).ok
+    for role in Role:
+        assert not validate_sql(sql, role).ok
 
 
 def test_table_outside_role_group_rejected():

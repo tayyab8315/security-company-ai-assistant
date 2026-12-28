@@ -10,7 +10,7 @@ SQLGlot AST inspection with the MySQL dialect (MariaDB-compatible):
 - every referenced table must exist in the catalog and be accessible to
   the caller's role; every referenced column must exist and pass the
   Phase 2 permission checks — hard-denied columns (password/token/secret)
-  are rejected for EVERY role, sensitive columns for non-admin roles;
+  are rejected for EVERY role, sensitive columns for every role;
 - LIMIT, when present, must be <= MAX_LIMIT.
 
 Fails closed: an unparseable statement is rejected, never executed.
@@ -167,10 +167,10 @@ def validate_sql(sql: str, role: Role, catalog: Catalog | None = None) -> Valida
             if all(index.is_hard_denied(t, col_name) for t in carriers):
                 errors.append(f"column {col_name} is credential/token material: denied for all roles")
                 continue
-            if role != Role.admin and all(
+            if all(
                 index.is_hard_denied(t, col_name) or index.is_sensitive(t, col_name) for t in carriers
             ):
-                errors.append(f"column {col_name} is sensitive: denied for role {role.value}")
+                errors.append(f"column {col_name} is sensitive: denied for all roles")
                 continue
             columns.append((carriers[0], col_name))
 

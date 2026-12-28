@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api,
+  chatStream,
+  exportResult,
   type ChatResponse,
   type Citation,
   type DataRow,
 } from '../lib/api'
 import DataTable from '../components/DataTable'
+import DataChart from '../components/DataChart'
 
 interface ThreadMessage {
   key: string
@@ -82,8 +85,24 @@ export default function Chat() {
   }
 
   const sendMutation = useMutation({
-    mutationFn: (vars: { text: string; convId: number | null }) =>
-      api.chat(vars.text, vars.convId ?? undefined),
+    mutationFn: async (vars: { text: string; convId: number | null }) => {
+      const streamKey = `stream-${Date.now()}`
+      setMessages((prev) => [
+        ...prev,
+        { key: streamKey, role: 'assistant', text: '' },
+      ])
+      try {
+        return await chatStream(vars.text, vars.convId ?? undefined, (chunk) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.key === streamKey ? { ...m, text: m.text + chunk } : m,
+            ),
+          )
+        })
+      } finally {
+        setMessages((prev) => prev.filter((m) => m.key !== streamKey))
+      }
+    },
     onSuccess: (resp: ChatResponse) => {
       setActiveId(resp.conversation_id)
       setMessages((prev) => [
@@ -170,7 +189,23 @@ export default function Chat() {
               </div>
               <div className="bubble">
                 {m.text}
-                {m.data && m.data.length > 0 && <DataTable rows={m.data} />}
+                {m.data && m.data.length > 0 && (
+                  <>
+                    <DataChart rows={m.data} />
+                    <DataTable rows={m.data} />
+                    <div className="export-row">
+                      <span className="muted small">Export:</span>
+                      {(['csv', 'xlsx', 'pdf'] as const).map((fmt) => (
+                        <button
+                          key={fmt}
+                          onClick={() => exportResult(fmt, m.data ?? [])}
+                        >
+                          {fmt.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 {m.citations && <Citations citations={m.citations} />}
               </div>
             </div>

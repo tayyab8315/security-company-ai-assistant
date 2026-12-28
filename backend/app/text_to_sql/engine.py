@@ -204,10 +204,19 @@ class TextToSQLEngine:
             "People and sites are identified by their name columns (users.name, "
             "sites.name): when a question names a person or site, match it with "
             "= on the name column using the representative values below; do NOT "
-            "ask for clarification about such a name. If the question is "
+            "ask for clarification about such a name. For group-by counts "
+            "per person/site/customer, SELECT only the name column and the "
+            "count, INNER JOIN the dimension table, and exclude groups with "
+            "zero count unless the question explicitly asks to include "
+            "them; never add id columns the question did not ask for. "
+            "If the question is "
             "materially ambiguous, set needs_clarification=true with a short "
             "clarification question and an empty sql string."
         )
+        from app.core.admin_config import get_overrides
+        _extra = get_overrides().get("prompt_sql_extra", "").strip()
+        if _extra:
+            system += f" Admin instruction: {_extra}"
         user = (
             f"Reference date (today): {REFERENCE_DATE}.\n\n"
             f"SCHEMA (permission-filtered, relevant tables only):\n{schema_text}\n\n"

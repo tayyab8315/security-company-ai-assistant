@@ -26,6 +26,7 @@ from qdrant_client.models import (
 
 from app.core.config import get_settings
 from app.rag.embeddings import _sanitize_proxy_env, get_embedder, sparse_encode
+from app.rag.rerank import rerank
 
 RRF_K = 60
 NAMESPACE = uuid.UUID("4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f")
@@ -157,4 +158,5 @@ def hybrid_search(
             "dense_score": entry["dense_score"],
         })
     results.sort(key=lambda r: r["rrf_score"], reverse=True)
-    return results[:top_k]
+    # Local lexical reranking over the fused candidate pool (Module B).
+    return rerank(query, results, top_k)

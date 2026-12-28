@@ -221,6 +221,15 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ role, permissions }),
     }),
+  adminSchema: () =>
+    request<{ tables: SchemaTable[]; table_count: number }>('/api/admin/schema'),
+  adminConfig: () =>
+    request<{ settings: AdminConfigSetting[] }>('/api/admin/config'),
+  adminUpdateConfig: (key: string, value: string) =>
+    request<{ key: string; value: string }>('/api/admin/config', {
+      method: 'PUT',
+      body: JSON.stringify({ key, value }),
+    }),
   adminAuditLog: (params: { limit?: number; offset?: number; action?: string; actor?: string }) => {
     const q = new URLSearchParams()
     if (params.limit) q.set('limit', String(params.limit))
@@ -231,6 +240,85 @@ export const api = {
       `/api/admin/audit-log?${q.toString()}`,
     )
   },
+}
+
+export interface AdminConfigSetting {
+  key: string
+  description: string
+  value: string
+  source: string
+}
+
+export interface SchemaTable {
+  name: string
+  columns: Array<{ name: string; type: string; sensitive: boolean; hard_denied: boolean }>
+}
+
+// SSE chat: streams status/token events, resolves with the final payload.
+export async function chatStream(
+  message: string,
+  conversationId: number | undefined,
+  onToken: (text: string) => void,
+): Promise<ChatResponse> {
+  const token = getToken()
+  const resp = await fetch('/api/chat/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      message,
+      ...(conversationId ? { conversation_id: conversationId } : {}),
+    }),
+  })
+  if (!resp.ok || !resp.body) throw new ApiError(resp.status, 'Stream failed')
+  const reader = resp.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let final: ChatResponse | null = null
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() ?? ''
+    for (const part of parts) {
+      const event = /event: (\w+)/.exec(part)?.[1]
+      const dataLine = part.split('\n').find((l) => l.startsWith('data: '))
+      if (!dataLine) continue
+      const data = JSON.parse(dataLine.slice(6))
+      if (event === 'token') onToken(data.text)
+      if (event === 'done') final = data as ChatResponse
+      if (event === 'error') throw new ApiError(500, data.detail || 'Stream error')
+    }
+  }
+  if (!final) throw new ApiError(500, 'Stream ended without a result')
+  return final
+}
+
+export async function exportResult(
+  format: 'csv' | 'xlsx' | 'pdf',
+  rows: DataRow[],
+): Promise<void> {
+  const columns = rows.length ? Object.keys(rows[0]) : []
+  const token = getToken()
+  const resp = await fetch('/api/export', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ format, title: 'result', columns, rows }),
+  })
+  if (!resp.ok) throw new ApiError(resp.status, 'Export failed')
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `result.${format}`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export const ROLES = ['admin', 'dispatcher', 'guard', 'client']

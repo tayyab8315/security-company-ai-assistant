@@ -187,3 +187,4 @@ table.data th { background: var(--panel-2); font-weight: 600; }
   .conv-sidebar { width: 180px; }
   .thread { padding: 0.75rem; }
 }
+.export-row{display:flex;gap:.4rem;align-items:center;margin-top:.5rem}.data-chart{margin:.5rem 0}

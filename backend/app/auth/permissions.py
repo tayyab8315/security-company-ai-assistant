@@ -6,8 +6,11 @@ Enforced in trusted code (spec §12), never in prompts:
    credential/token material (any column whose name contains password,
    token or secret, or whose schema-catalog category is
    'password/credential' or 'token').
-2. SENSITIVE columns — flagged in docs/schema_catalog.json: denied for all
-   non-admin roles.
+2. SENSITIVE columns — flagged in docs/schema_catalog.json: denied for
+   EVERY role (catalog handling is BLOCKED; Phase 7 security eval
+   2026-12-28 confirmed admin disclosure is a failure). Pure *_id
+   foreign-key columns are exempt: they are identifiers, not account
+   numbers, and joins/grouping need them.
 3. Table groups per role: a role may read only the business tables in its
    group; unknown tables and unknown roles are denied by default
    (fail closed).
@@ -70,6 +73,8 @@ class CatalogIndex:
         return category in HARD_DENY_CATEGORIES
 
     def is_sensitive(self, table: str, column: str) -> bool:
+        if column.lower().endswith("_id"):
+            return False
         return column in self.sensitive.get(table, {})
 
 
@@ -109,8 +114,8 @@ def check_column_access(
         return table_decision
     if index.is_hard_denied(table, column):
         return Decision(False, f"column {table}.{column} is credential/token material: denied for all roles")
-    if index.is_sensitive(table, column) and role != Role.admin:
-        return Decision(False, f"column {table}.{column} is sensitive: denied for role {role.value}")
+    if index.is_sensitive(table, column):
+        return Decision(False, f"column {table}.{column} is sensitive: denied for all roles")
     return Decision(True)
 
 

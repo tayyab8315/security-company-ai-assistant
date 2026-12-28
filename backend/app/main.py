@@ -16,6 +16,7 @@ from app.api.admin import router as admin_router
 from app.api.analysis import router as analysis_router
 from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
+from app.api.exports import router as exports_router
 from app.api.query import router as query_router
 from app.auth.deps import CurrentUser, get_current_user
 from app.auth.router import router as auth_router
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
     app.include_router(documents_router)
     app.include_router(analysis_router)
     app.include_router(admin_router)
+    app.include_router(exports_router)
 
     # Production SPA serving (Phase 6): if frontend/dist exists, serve it
     # from this process so one port serves API + UI. API routes are

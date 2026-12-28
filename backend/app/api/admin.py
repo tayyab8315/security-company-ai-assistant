@@ -212,3 +212,106 @@ def get_audit_log(
             for r in rows
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Schema browser (spec §14) — metadata only, never row values
+# ---------------------------------------------------------------------------
+@router.get("/schema")
+def get_schema(user: CurrentUser = _admin_only) -> dict:
+    from app.auth.permissions import load_catalog_index
+    from app.schema_catalog.service import load_catalog
+
+    catalog = load_catalog()
+    index = load_catalog_index()
+    tables = []
+    for name in sorted(catalog.tables):
+        info = catalog.table(name)
+        tables.append({
+            "name": name,
+            "columns": [
+                {
+                    "name": c.name,
+                    "type": getattr(c, "type", "") or "",
+                    "sensitive": index.is_sensitive(name, c.name),
+                    "hard_denied": index.is_hard_denied(name, c.name),
+                }
+                for c in info.columns
+            ],
+        })
+    return {"tables": tables, "table_count": len(tables)}
+
+
+# ---------------------------------------------------------------------------
+# Model / prompt configuration (spec §14) — audited, no credentials
+# ---------------------------------------------------------------------------
+@router.get("/config")
+def get_config(user: CurrentUser = _admin_only, db: Session = Depends(get_db)) -> dict:
+    from app.core.admin_config import ALLOWED_KEYS
+    from app.core.config import get_settings
+    from app.database.models import AdminSetting
+
+    settings = get_settings()
+    stored = {r.key: r.value for r in db.query(AdminSetting).all()}
+    defaults = {
+        "llm_primary_provider": settings.llm_primary_provider,
+        "gemini_model": settings.gemini_model,
+        "rag_top_k": str(settings.rag_top_k),
+        "prompt_sql_extra": "",
+        "prompt_rag_extra": "",
+    }
+    return {
+        "settings": [
+            {
+                "key": key,
+                "description": ALLOWED_KEYS[key],
+                "value": stored.get(key, defaults.get(key, "")),
+                "source": "admin" if key in stored else "default",
+            }
+            for key in ALLOWED_KEYS
+        ]
+    }
+
+
+class UpdateConfigRequest(BaseModel):
+    key: str
+    value: str = Field(max_length=4000)
+
+
+@router.put("/config")
+def update_config(
+    body: UpdateConfigRequest,
+    user: CurrentUser = _admin_only,
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.core.admin_config import ALLOWED_KEYS, invalidate
+    from app.database.models import AdminSetting
+
+    if body.key not in ALLOWED_KEYS:
+        raise _bad_request(f"Unknown config key: {body.key}")
+    value = body.value.strip()
+    if body.key == "llm_primary_provider" and value not in ("gemini", "openrouter"):
+        raise _bad_request("llm_primary_provider must be gemini or openrouter")
+    if body.key == "rag_top_k":
+        try:
+            n = int(value)
+        except ValueError:
+            raise _bad_request("rag_top_k must be an integer")
+        if not 1 <= n <= 20:
+            raise _bad_request("rag_top_k must be between 1 and 20")
+    row = db.query(AdminSetting).filter(AdminSetting.key == body.key).one_or_none()
+    old = row.value if row else None
+    if row is None:
+        row = AdminSetting(key=body.key, value=value, updated_by=user.email)
+        db.add(row)
+    else:
+        row.value = value
+        row.updated_by = user.email
+    db.commit()
+    invalidate()
+    write_audit(
+        db, actor=user.email, action="admin.config_update",
+        target=f"admin_settings:{body.key}",
+        detail={"from": old, "to": value},
+    )
+    return {"key": body.key, "value": value, "source": "admin"}

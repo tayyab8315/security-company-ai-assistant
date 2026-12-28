@@ -52,11 +52,14 @@ def answer_question(
         f"Page: {r['page'] if r['page'] is not None else '-'})\n{r['text']}"
         for i, r in enumerate(results, start=1)
     )
+    from app.core.admin_config import get_overrides
+    _extra = get_overrides().get("prompt_rag_extra", "").strip()
+    system_prompt = SYSTEM_PROMPT + (f" Admin instruction: {_extra}" if _extra else "")
     gateway = OpenRouterGateway()
     body = gateway.chat(
         task="rag",
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Context passages:\n{context}\n\nQuestion: {query}"},
         ],
     )

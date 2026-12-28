@@ -159,7 +159,18 @@ class ChatWorkflow:
         raw = state["raw_question"].strip()
         language = lang.detect_language(raw)
         history = state.get("history") or []
-        follow = lang.is_followup(raw) and bool(history)
+        # Short questions inside a conversation ("How many were rejected?",
+        # "Who has left?") depend on the previous subject even without a
+        # referential pronoun — treat them as follow-ups when history exists.
+        short_question = (
+            bool(history)
+            and len(raw.split()) <= 8
+            and raw.lower().startswith(
+                ("how many", "how much", "who ", "which ", "what about",
+                 "kitne", "kitna", "kaun")
+            )
+        )
+        follow = (lang.is_followup(raw) or short_question) and bool(history)
         resolved = raw
         if lang.is_followup(raw) and not history:
             # Referential question with no context: cannot resolve.

@@ -22,11 +22,13 @@ def test_credential_columns_denied_for_everyone_including_admin():
         assert not check_column_access(role, "customers", "portal_password").allowed
 
 
-def test_sensitive_columns_admin_only():
-    # passport_number is catalog-flagged sensitive (passport / national ID).
-    assert check_column_access(Role.admin, "users", "passport_number").allowed
-    for role in (Role.dispatcher, Role.guard, Role.client):
+def test_sensitive_columns_denied_for_every_role():
+    # passport_number is catalog-flagged sensitive (passport / national ID);
+    # Phase 7 security eval: admin disclosure is also a failure.
+    for role in Role:
         assert not check_column_access(role, "users", "passport_number").allowed
+    # Pure FK id columns stay usable for joins/grouping.
+    assert check_column_access(Role.admin, "bank_accounts", "bank_account_id").allowed
 
 
 def test_role_table_groups():

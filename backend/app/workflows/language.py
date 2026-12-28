@@ -122,6 +122,8 @@ _REFERENTIAL = {
 
 def is_followup(text: str) -> bool:
     t = " ".join(text.lower().strip().split())
+    if any(w in t for w in ("thank", "thanks", "shukriya", "hello", "salam")):
+        return False
     if any(t.startswith(s) for s in _FOLLOWUP_STARTERS):
         return True
     tokens = _TOKEN.findall(t)

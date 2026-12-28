@@ -128,3 +128,41 @@ def conversation_messages(
             for m in msgs
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# SSE streaming (spec §13): progress events, answer chunks, final payload.
+# The workflow itself is not token-streaming internally; events deliver
+# status first, then the answer in chunks, then the full result object.
+# ---------------------------------------------------------------------------
+import json as _json
+
+from fastapi.responses import StreamingResponse
+
+
+@router.post("/stream")
+def chat_stream(
+    payload: ChatRequest,
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    def events():
+        yield f"event: status\ndata: {_json.dumps({'stage': 'started'})}\n\n"
+        try:
+            result = chat(payload, user=user, db=db)
+        except AppError as exc:
+            yield f"event: error\ndata: {_json.dumps({'detail': exc.message})}\n\n"
+            return
+        yield f"event: status\ndata: {_json.dumps({'stage': 'routed', 'route': result.get('route')})}\n\n"
+        answer = result.get("answer") or ""
+        words = answer.split(" ")
+        for i in range(0, len(words), 8):
+            chunk = " ".join(words[i:i + 8])
+            yield f"event: token\ndata: {_json.dumps({'text': chunk + ' '})}\n\n"
+        yield f"event: done\ndata: {_json.dumps(result, default=str)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

@@ -154,3 +154,19 @@ class DocumentChunk(Base):
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     char_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     point_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class AdminSetting(Base):
+    """Admin-managed runtime configuration (spec §14): model selection,
+    retrieval knobs and prompt additions. Versioned via audit log."""
+
+    __tablename__ = "admin_settings"
+
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    value: Mapped[str] = mapped_column(String(4000), nullable=False)
+    updated_by: Mapped[str] = mapped_column(String(320), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

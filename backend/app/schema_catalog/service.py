@@ -79,8 +79,8 @@ class Catalog:
 
     # -- permission-filtered views ---------------------------------------
     def visible_columns(self, role: Role, table: str) -> list[ColumnInfo]:
-        """Columns of `table` the role may see/use. Hard-denied columns are
-        excluded for every role; sensitive columns only for admin."""
+        """Columns of `table` the role may see/use. Hard-denied and
+        sensitive columns are excluded for every role."""
         info = self.table(table)
         if info is None:
             return []
@@ -89,7 +89,7 @@ class Catalog:
             c
             for c in info.columns
             if not index.is_hard_denied(table, c.name)
-            and (role == Role.admin or not index.is_sensitive(table, c.name))
+            and not index.is_sensitive(table, c.name)
         ]
 
     def role_can_access_table(self, role: Role, table: str) -> bool:

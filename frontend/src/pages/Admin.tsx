@@ -326,6 +326,98 @@ function AuditSection() {
   )
 }
 
+function SchemaSection() {
+  const schema = useQuery({ queryKey: ['admin-schema'], queryFn: api.adminSchema })
+  const [filter, setFilter] = useState('')
+  const tables = (schema.data?.tables ?? []).filter((t) =>
+    t.name.toLowerCase().includes(filter.toLowerCase()),
+  )
+  return (
+    <div className="card">
+      <h2>Schema browser</h2>
+      <p className="muted small">
+        {schema.data ? `${schema.data.table_count} business tables. Metadata only — no row values.` : 'Loading…'}
+      </p>
+      <input
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Filter tables…"
+        aria-label="Filter tables"
+      />
+      <div style={{ maxHeight: 420, overflow: 'auto', marginTop: '0.6rem' }}>
+        {tables.map((t) => (
+          <details key={t.name}>
+            <summary>
+              <code>{t.name}</code>{' '}
+              <span className="muted small">({t.columns.length} columns)</span>
+            </summary>
+            <ul className="small">
+              {t.columns.map((c) => (
+                <li key={c.name}>
+                  <code>{c.name}</code> {c.type}
+                  {c.hard_denied && <span className="badge">hard-denied</span>}
+                  {!c.hard_denied && c.sensitive && <span className="badge">sensitive</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ConfigSection() {
+  const queryClient = useQueryClient()
+  const config = useQuery({ queryKey: ['admin-config'], queryFn: api.adminConfig })
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: (vars: { key: string; value: string }) =>
+      api.adminUpdateConfig(vars.key, vars.value),
+    onSuccess: (r) => {
+      setMsg(`Saved ${r.key} (audited).`)
+      queryClient.invalidateQueries({ queryKey: ['admin-config'] })
+    },
+    onError: (err) => setMsg(err instanceof Error ? err.message : 'Save failed'),
+  })
+  return (
+    <div className="card">
+      <h2>Model &amp; prompt configuration</h2>
+      <p className="muted small">
+        Overrides apply at runtime and every change is audit-logged. No
+        credentials can be set here.
+      </p>
+      {msg && <p className="small">{msg}</p>}
+      {(config.data?.settings ?? []).map((s) => (
+        <div key={s.key} style={{ marginBottom: '0.8rem' }}>
+          <label>
+            <code>{s.key}</code>{' '}
+            <span className="muted small">
+              {s.description} (source: {s.source})
+            </span>
+          </label>
+          <div className="row-flex">
+            <input
+              style={{ flex: 1 }}
+              value={drafts[s.key] ?? s.value}
+              onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
+              aria-label={s.key}
+            />
+            <button
+              className="primary"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ key: s.key, value: drafts[s.key] ?? s.value })}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Admin() {
   const { user } = useAuth()
   if (user?.role !== 'admin') {
@@ -340,6 +432,8 @@ export default function Admin() {
       <UsersSection />
       <div className="page" style={{ paddingTop: 0 }}>
         <RolePermissionsSection />
+        <SchemaSection />
+        <ConfigSection />
         <AuditSection />
       </div>
       <h2 style={{ padding: '0 1.25rem', maxWidth: 1100, margin: '0 auto' }}>

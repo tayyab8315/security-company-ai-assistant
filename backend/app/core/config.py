@@ -154,7 +154,8 @@ class Settings(BaseSettings):
         }
         if task not in mapping:
             raise ValueError(f"Unknown LLM task: {task!r}")
-        return mapping[task] or self.gemini_model
+        from app.core.admin_config import get_overrides
+        return mapping[task] or get_overrides().get("gemini_model") or self.gemini_model
 
     def model_for_provider(self, provider: str, task: str) -> str:
         if provider == "gemini":
@@ -165,8 +166,10 @@ class Settings(BaseSettings):
 
     @property
     def primary_provider(self) -> str:
-        """Normalised LLM_PRIMARY_PROVIDER ('openrouter' unless set to gemini)."""
-        return "gemini" if self.llm_primary_provider.strip().lower() == "gemini" else "openrouter"
+        """Normalised primary provider; admin override wins over env."""
+        from app.core.admin_config import get_overrides
+        value = get_overrides().get("llm_primary_provider") or self.llm_primary_provider
+        return "gemini" if value.strip().lower() == "gemini" else "openrouter"
 
     def provider_configured(self, provider: str) -> bool:
         if provider == "gemini":
