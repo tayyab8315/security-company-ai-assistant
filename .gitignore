@@ -40,3 +40,9 @@ frontend/.env.*
 !frontend/.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Codespaces local data — NEVER commit (company dump/documents/binaries)
+/a_ashfaque.sql
+/policy-pdfs/
+bin/
+logs/

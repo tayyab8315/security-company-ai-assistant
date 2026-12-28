@@ -49,6 +49,39 @@ Windows development: `scripts/windows_dev.ps1` (WSL2 recommended for the
 data services). Optional Docker: `docker-compose.yml`. Full guide:
 [`docs/deployment.md`](docs/deployment.md).
 
+## Run in GitHub Codespaces
+
+No local install needed — the whole stack (MariaDB, PostgreSQL, Redis,
+Qdrant, backend, built frontend) runs inside the Codespace.
+
+1. Open this repository on GitHub → green **Code** button →
+   **Codespaces** tab → **Create codespace on main**.
+2. Wait for setup to finish (`.devcontainer` runs
+   `scripts/codespace_setup.sh` automatically; first run takes several
+   minutes: packages, locked dependencies, frontend build, databases).
+3. When the **port 8000** pop-up appears, click **Open in Browser**
+   (or VS Code **Ports** tab → port 8000 → globe icon).
+4. Log in as `admin@security-assistant.local`; the generated password is
+   in `.local_admin_credentials.txt` in the repo root inside the
+   Codespace (gitignored, never committed).
+
+**To get full answers, add three things the repo deliberately does not
+contain:**
+
+- **Business data:** drag `a_ashfaque.sql` into the repo root in VS Code
+  (it is gitignored), then re-run `bash scripts/codespace_setup.sh`.
+- **Company documents:** create a `policy-pdfs/` folder, upload the
+  policy PDFs there (gitignored), then re-run the setup script to ingest.
+- **LLM key:** add `GEMINI_API_KEY` as a Codespaces secret
+  (GitHub → Settings → Codespaces → Secrets → add it for this repo),
+  or paste it into `.env` inside the Codespace yourself, then re-run
+  the setup script. Never commit a real key.
+
+Honest limits: without the dump, documents, and LLM key, login, the UI,
+and the admin portal work, but database/document chat answers are
+limited. Codespaces stop when idle; reopening one restarts services and
+the backend automatically (`postStartCommand`).
+
 ## Documentation
 
 | Document | Contents |
