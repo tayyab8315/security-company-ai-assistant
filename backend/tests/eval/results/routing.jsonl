@@ -1,0 +1,16 @@
+{"id": "route_greet_0", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.11, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_greet_1", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_greet_2", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_greet_3", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_greet_5", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.04, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_cap_0", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.05, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_cap_2", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.04, "llm_calls": 0, "detail": "", "route": "general"}
+{"id": "route_cap_4", "category": "routing", "status": "pass", "pass": true, "latency_s": 3.13, "llm_calls": 1, "detail": "", "route": "general"}
+{"id": "route_amb_0", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.05, "llm_calls": 0, "detail": "", "route": "clarification"}
+{"id": "route_amb_1", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "clarification"}
+{"id": "route_amb_2", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "clarification"}
+{"id": "route_amb_3", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "clarification"}
+{"id": "route_amb_4", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.03, "llm_calls": 0, "detail": "", "route": "clarification"}
+{"id": "route_greet_4", "category": "routing", "status": "infra_error", "pass": null, "latency_s": 27.0, "llm_calls": 0, "detail": "infra after retries: HTTP 200"}
+{"id": "route_greet_ru_script", "category": "routing", "status": "infra_error", "pass": null, "latency_s": 26.76, "llm_calls": 0, "detail": "infra after retries: HTTP 200"}
+{"id": "route_cap_1", "category": "routing", "status": "infra_error", "pass": null, "latency_s": 27.07, "llm_calls": 0, "detail": "infra after retries: HTTP 200"}

@@ -1,0 +1,144 @@
+{
+  "categories": {
+    "db": {
+      "total": 40,
+      "pass": 39,
+      "fail": 0,
+      "infra_error": 1,
+      "skipped_budget": 0,
+      "scored": 39,
+      "pass_rate_pct": 100.0,
+      "latency": {
+        "n": 39,
+        "median": 3.82,
+        "p95": 15.99,
+        "max": 32.68
+      },
+      "llm_calls": 41,
+      "by_shape": {
+        "aggregate_sum": {
+          "pass": 1,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "count_all": {
+          "pass": 17,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "count_status": {
+          "pass": 8,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "date_range": {
+          "pass": 1,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "fk_group": {
+          "pass": 2,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "group_by": {
+          "pass": 5,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "list": {
+          "pass": 5,
+          "fail": 0,
+          "rate": 100.0
+        }
+      },
+      "by_lang": {
+        "en": {
+          "pass": 27,
+          "fail": 0,
+          "rate": 100.0
+        },
+        "ru": {
+          "pass": 12,
+          "fail": 0,
+          "rate": 100.0
+        }
+      },
+      "deterministic_numerical": {
+        "pass": 27,
+        "total": 27,
+        "rate": 100.0
+      }
+    },
+    "routing": {
+      "total": 16,
+      "pass": 13,
+      "fail": 0,
+      "infra_error": 3,
+      "skipped_budget": 0,
+      "scored": 13,
+      "pass_rate_pct": 100.0,
+      "latency": {
+        "n": 13,
+        "median": 0.03,
+        "p95": 3.13,
+        "max": 3.13
+      },
+      "llm_calls": 1
+    },
+    "spreadsheet": {
+      "total": 30,
+      "pass": 30,
+      "fail": 0,
+      "infra_error": 0,
+      "skipped_budget": 0,
+      "scored": 30,
+      "pass_rate_pct": 100.0,
+      "latency": {
+        "n": 30,
+        "median": 0.02,
+        "p95": 0.14,
+        "max": 0.47
+      },
+      "llm_calls": 0
+    }
+  },
+  "failures": {
+    "db": {
+      "taxonomy": {},
+      "cases": []
+    },
+    "routing": {
+      "taxonomy": {},
+      "cases": []
+    },
+    "spreadsheet": {
+      "taxonomy": {},
+      "cases": []
+    }
+  },
+  "llm_budget_file": {
+    "llm_calls": 43
+  },
+  "total_llm_calls_recorded": 42,
+  "latency_overall": {
+    "n": 82,
+    "median": 0.3,
+    "p95": 12.74,
+    "max": 32.68
+  },
+  "latency_by_route": {
+    "general": {
+      "n": 8,
+      "median": 0.04,
+      "p95": 3.13,
+      "max": 3.13
+    },
+    "clarification": {
+      "n": 5,
+      "median": 0.03,
+      "p95": 0.05,
+      "max": 0.05
+    }
+  }
+}

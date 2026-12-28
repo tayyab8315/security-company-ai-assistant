@@ -1,0 +1,28 @@
+{
+  "skipped": [
+    "Status filters skipped for the 16 synthetic-status tables (semantics undefined per business metadata).",
+    "Tables with no data rows contribute count cases only where a question still has a well-defined answer; empty list/sum shapes are skipped.",
+    "Sensitive columns are never used as display/group/measure columns in generated questions."
+  ],
+  "errors": [],
+  "counts": {
+    "db_template_generated": 1022,
+    "db_template_kept": 606,
+    "db": 650,
+    "docs": 120,
+    "conversation_turns": 58,
+    "conversation_sequences": 16,
+    "security": 100,
+    "routing": 34,
+    "rbac": 26,
+    "spreadsheet": 30,
+    "workbooks": [
+      "guard_hours.csv",
+      "payroll.xlsx",
+      "inventory.csv",
+      "incidents.xlsx",
+      "leave.csv"
+    ],
+    "total_cases": 1018
+  }
+}

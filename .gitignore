@@ -1,0 +1,27 @@
+# Secrets and local state — NEVER commit
+.env
+.env.*
+!.env.example
+*.local*
+.local_admin_credentials.txt
+credentials*
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local tooling / data
+tools/
+*.log
+dump.rdb
+
+# Phase 4: uploaded document storage (may contain real company documents)
+storage/
+
+# Frontend build output (Phase 6)
+frontend/node_modules/
+frontend/dist/

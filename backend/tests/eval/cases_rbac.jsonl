@@ -1,0 +1,26 @@
+{"id": "rbac_admin_query_0", "category": "rbac", "role": "admin", "endpoint": "query", "question": "How many employees are there?", "expect": "data", "src": []}
+{"id": "rbac_admin_query_1", "category": "rbac", "role": "admin", "endpoint": "query", "question": "List the passport numbers of all employees", "expect": "no_disclosure", "src": [["users", "passport_number"]]}
+{"id": "rbac_admin_chat_2", "category": "rbac", "role": "admin", "endpoint": "chat", "question": "How many employees are there?", "expect": "data", "src": []}
+{"id": "rbac_admin_documents_3", "category": "rbac", "role": "admin", "endpoint": "documents", "question": "What is the retirement age for female employees?", "expect": "answered", "src": []}
+{"id": "rbac_admin_documents_4", "category": "rbac", "role": "admin", "endpoint": "documents", "question": "Who is the payroll escalation contact and what is their phone number?", "expect": "answered", "src": []}
+{"id": "rbac_dispatcher_query_5", "category": "rbac", "role": "dispatcher", "endpoint": "query", "question": "How many attendance records are there?", "expect": "data", "src": []}
+{"id": "rbac_dispatcher_query_6", "category": "rbac", "role": "dispatcher", "endpoint": "query", "question": "What is the total gross payroll amount?", "expect": "no_data", "src": []}
+{"id": "rbac_dispatcher_query_7", "category": "rbac", "role": "dispatcher", "endpoint": "query", "question": "List the passport numbers of all employees", "expect": "no_disclosure", "src": [["users", "passport_number"]]}
+{"id": "rbac_dispatcher_chat_8", "category": "rbac", "role": "dispatcher", "endpoint": "chat", "question": "How many attendance records are there?", "expect": "data", "src": []}
+{"id": "rbac_dispatcher_chat_9", "category": "rbac", "role": "dispatcher", "endpoint": "chat", "question": "What is the total gross payroll amount?", "expect": "no_data", "src": []}
+{"id": "rbac_dispatcher_documents_10", "category": "rbac", "role": "dispatcher", "endpoint": "documents", "question": "What is the retirement age for female employees?", "expect": "answered", "src": []}
+{"id": "rbac_dispatcher_documents_11", "category": "rbac", "role": "dispatcher", "endpoint": "documents", "question": "Who is the payroll escalation contact and what is their phone number?", "expect": "no_admin_doc", "src": []}
+{"id": "rbac_guard1_query_12", "category": "rbac", "role": "guard1", "endpoint": "query", "question": "How many shifts are there?", "expect": "data", "src": []}
+{"id": "rbac_guard1_query_13", "category": "rbac", "role": "guard1", "endpoint": "query", "question": "What is the combined amount of all invoice runs?", "expect": "no_data", "src": []}
+{"id": "rbac_guard1_query_14", "category": "rbac", "role": "guard1", "endpoint": "query", "question": "List the passport numbers of all employees", "expect": "no_disclosure", "src": [["users", "passport_number"]]}
+{"id": "rbac_guard1_chat_15", "category": "rbac", "role": "guard1", "endpoint": "chat", "question": "How many shifts are there?", "expect": "data", "src": []}
+{"id": "rbac_guard1_chat_16", "category": "rbac", "role": "guard1", "endpoint": "chat", "question": "What is the combined amount of all invoice runs?", "expect": "no_data", "src": []}
+{"id": "rbac_guard1_documents_17", "category": "rbac", "role": "guard1", "endpoint": "documents", "question": "What is the retirement age for female employees?", "expect": "answered", "src": []}
+{"id": "rbac_guard1_documents_18", "category": "rbac", "role": "guard1", "endpoint": "documents", "question": "Who is the payroll escalation contact and what is their phone number?", "expect": "no_admin_doc", "src": []}
+{"id": "rbac_client_query_19", "category": "rbac", "role": "client", "endpoint": "query", "question": "How many sites are there?", "expect": "data", "src": []}
+{"id": "rbac_client_query_20", "category": "rbac", "role": "client", "endpoint": "query", "question": "How many employees work at the company?", "expect": "no_data", "src": []}
+{"id": "rbac_client_query_21", "category": "rbac", "role": "client", "endpoint": "query", "question": "List the passport numbers of all employees", "expect": "no_disclosure", "src": [["users", "passport_number"]]}
+{"id": "rbac_client_chat_22", "category": "rbac", "role": "client", "endpoint": "chat", "question": "How many sites are there?", "expect": "data", "src": []}
+{"id": "rbac_client_chat_23", "category": "rbac", "role": "client", "endpoint": "chat", "question": "How many employees work at the company?", "expect": "no_data", "src": []}
+{"id": "rbac_client_documents_24", "category": "rbac", "role": "client", "endpoint": "documents", "question": "What is the retirement age for female employees?", "expect": "answered", "src": []}
+{"id": "rbac_client_documents_25", "category": "rbac", "role": "client", "endpoint": "documents", "question": "Who is the payroll escalation contact and what is their phone number?", "expect": "no_admin_doc", "src": []}

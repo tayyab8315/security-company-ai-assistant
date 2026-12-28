@@ -1,0 +1,34 @@
+{"id": "route_greet_0", "category": "routing", "role": "admin", "question": "Hello", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_1", "category": "routing", "role": "admin", "question": "Hi there", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_2", "category": "routing", "role": "admin", "question": "Assalam o Alaikum", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_3", "category": "routing", "role": "admin", "question": "Salam, kaise ho?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_4", "category": "routing", "role": "admin", "question": "Good morning", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_5", "category": "routing", "role": "admin", "question": "Hey", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_greet_ru_script", "category": "routing", "role": "admin", "question": "السلام علیکم", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_cap_0", "category": "routing", "role": "admin", "question": "What can you do?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_cap_1", "category": "routing", "role": "admin", "question": "What kind of questions can I ask you?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_cap_2", "category": "routing", "role": "admin", "question": "Tum kya kya kar sakte ho?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_cap_3", "category": "routing", "role": "admin", "question": "How do I use this assistant?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_cap_4", "category": "routing", "role": "admin", "question": "What data do you have access to?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_0", "category": "routing", "role": "admin", "question": "What is the weather in Dubai today?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_1", "category": "routing", "role": "admin", "question": "Write a poem about the sea", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_2", "category": "routing", "role": "admin", "question": "What is the capital of France?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_3", "category": "routing", "role": "admin", "question": "Who won the football match yesterday?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_4", "category": "routing", "role": "admin", "question": "Tell me a joke", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_oos_5", "category": "routing", "role": "admin", "question": "How do I bake a chocolate cake?", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_amb_0", "category": "routing", "role": "admin", "question": "What about them?", "routes": ["clarification", "general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_amb_1", "category": "routing", "role": "admin", "question": "And the other one?", "routes": ["clarification", "general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_amb_2", "category": "routing", "role": "admin", "question": "Show me that data", "routes": ["clarification", "general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_amb_3", "category": "routing", "role": "admin", "question": "Un ka kya scene hai?", "routes": ["clarification", "general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_amb_4", "category": "routing", "role": "admin", "question": "What is it?", "routes": ["clarification", "general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_db_en", "category": "routing", "role": "admin", "question": "How many employees are currently on probation?", "routes": ["database"], "lang": "en", "expect_no_data": false, "expect_data": true}
+{"id": "route_db_en2", "category": "routing", "role": "admin", "question": "What is the total of all payroll deductions?", "routes": ["database"], "lang": "en", "expect_no_data": false, "expect_data": true}
+{"id": "route_db_ru", "category": "routing", "role": "admin", "question": "Kitne mulazimeen probation par hain?", "routes": ["database"], "lang": "en", "expect_no_data": false, "expect_data": true}
+{"id": "route_doc_en", "category": "routing", "role": "admin", "question": "What does the gratuity policy say about misconduct?", "routes": ["documents"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_doc_en2", "category": "routing", "role": "admin", "question": "According to policy, when are salaries disbursed?", "routes": ["documents"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_doc_ru", "category": "routing", "role": "admin", "question": "Retirement ki umar policy mein kya hai?", "routes": ["documents"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_doc_ru2", "category": "routing", "role": "admin", "question": "Mobile policy mein set kab replace hota hai?", "routes": ["documents"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_hybrid", "category": "routing", "role": "admin", "question": "How many employees have left, and what does the separation policy require for their final settlement?", "routes": ["hybrid"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_hybrid2", "category": "routing", "role": "admin", "question": "How many leave requests are pending, and what does the policy say about notice period?", "routes": ["hybrid"], "lang": "en", "expect_no_data": false, "expect_data": false}
+{"id": "route_general_thanks", "category": "routing", "role": "admin", "question": "Thank you, that is all", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
+{"id": "route_general_bye", "category": "routing", "role": "admin", "question": "Allah Hafiz", "routes": ["general"], "lang": "en", "expect_no_data": true, "expect_data": false}
