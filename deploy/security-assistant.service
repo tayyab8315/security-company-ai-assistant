@@ -1,0 +1,19 @@
+# systemd unit (Linux production). Adjust paths/user, then:
+#   sudo cp deploy/security-assistant.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now security-assistant
+[Unit]
+Description=Enterprise Security Company AI Assistant
+After=network.target mariadb.service postgresql.service redis-server.service
+Wants=mariadb.service postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=security-assistant
+WorkingDirectory=/opt/security-assistant/backend
+EnvironmentFile=/opt/security-assistant/.env
+ExecStart=/opt/security-assistant/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

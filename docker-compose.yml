@@ -1,0 +1,31 @@
+# OPTIONAL Docker setup — native Linux is the supported production path.
+# Prerequisite: build the frontend first (cd frontend && npm ci && npm run build)
+# and create .env from .env.example with service hostnames adjusted
+# (BUSINESS_DB_HOST=mariadb, APP_DB_HOST=postgres, REDIS_URL=redis://redis:6379/0,
+#  QDRANT_URL=http://qdrant:6333).
+services:
+  app:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes: ["./storage:/app/storage"]
+    depends_on: [mariadb, postgres, redis, qdrant]
+  mariadb:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: change-me-root-password
+      MARIADB_DATABASE: a_ashfaque_dev
+    volumes: ["mariadb_data:/var/lib/mysql"]
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: security_assistant_app
+      POSTGRES_USER: secapp_app
+      POSTGRES_PASSWORD: change-me-app-db-password
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    volumes: ["qdrant_data:/qdrant/storage"]
+volumes: { mariadb_data: {}, postgres_data: {}, qdrant_data: {} }

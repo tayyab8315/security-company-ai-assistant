@@ -1,0 +1,8 @@
+.venv
+frontend/node_modules
+storage
+backups
+logs
+.env
+.local_admin_credentials.txt
+**/__pycache__
