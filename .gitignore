@@ -25,3 +25,18 @@ storage/
 # Frontend build output (Phase 6)
 frontend/node_modules/
 frontend/dist/
+
+# Phase 8 audit additions
+backups/
+*.dump
+*.sql.gz
+qdrant_storage/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+*.tsbuildinfo
+.DS_Store
