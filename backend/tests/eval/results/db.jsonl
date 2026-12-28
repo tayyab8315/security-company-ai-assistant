@@ -68,7 +68,6 @@
 {"id": "db_compliance_overrides_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 3.48, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_compliance_overrides_count_b", "category": "db", "status": "pass", "pass": true, "latency_s": 1.45, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_compliance_overrides_fkgroup_shifts", "category": "db", "status": "pass", "pass": true, "latency_s": 7.03, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_compliance_overrides_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 7.26, "llm_calls": 1, "detail": "expected=[['System Admin', 10]] got=[{'user_id': 1, 'name': 'System Admin', 'override_count': 10}, {'user_id': 2, 'name': 'Demo Dispatch', 'override_count': 0}, {'user_id': 3, 'name': 'Guard One',", "got_status": "ok"}
 {"id": "db_compliance_overrides_date_valid_until", "category": "db", "status": "pass", "pass": true, "latency_s": 4.84, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_credit_note_lines_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 1.57, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_credit_note_lines_sum_quantity", "category": "db", "status": "pass", "pass": true, "latency_s": 6.9, "llm_calls": 1, "detail": "", "got_status": "ok"}
@@ -129,21 +128,16 @@
 {"id": "db_inbox_messages_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 1.43, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_messages_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 1.47, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_messages_count_b", "category": "db", "status": "pass", "pass": true, "latency_s": 1.47, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_inbox_messages_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 4.33, "llm_calls": 1, "detail": "expected=[['System Admin', 10]] got=[{'user_name': 'System Admin', 'message_count': 10}, {'user_name': 'Demo Dispatch', 'message_count': 0}, {'user_name': 'Guard One', 'message_count': 0}, {'user_", "got_status": "ok"}
 {"id": "db_inbox_messages_date_created_at", "category": "db", "status": "pass", "pass": true, "latency_s": 2.23, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_messages_fk_users", "category": "db", "status": "pass", "pass": true, "latency_s": 4.03, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_threads_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 7.87, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_threads_sum_unread_count", "category": "db", "status": "pass", "pass": true, "latency_s": 7.53, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_threads_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 1.46, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_inbox_threads_count_b", "category": "db", "status": "pass", "pass": true, "latency_s": 1.22, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_inbox_threads_fkgroup_customers", "category": "db", "status": "fail", "pass": false, "latency_s": 2.38, "llm_calls": 1, "detail": "expected=[['Acme Facilities', 10]] got=[{'customer_name': 'Acme Facilities', 'thread_count': 10}, {'customer_name': 'Harbor Mall LLC', 'thread_count': 0}, {'customer_name': 'Green Park Residences', '", "got_status": "ok"}
-{"id": "db_inbox_threads_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 3.78, "llm_calls": 1, "detail": "expected=[['System Admin', 10]] got=[{'employee_name': 'System Admin', 'thread_count': 10}, {'employee_name': 'Demo Dispatch', 'thread_count': 0}, {'employee_name': 'Guard One', 'thread_count': 0}", "got_status": "ok"}
 {"id": "db_interviews_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 2.22, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_interviews_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 1.31, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_interviews_group_mode", "category": "db", "status": "pass", "pass": true, "latency_s": 1.26, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_interviews_count_b", "category": "db", "status": "pass", "pass": true, "latency_s": 1.4, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_interviews_fkgroup_applicants", "category": "db", "status": "fail", "pass": false, "latency_s": 2.02, "llm_calls": 1, "detail": "expected=[['Nadia Raza', 1], ['Omar Sheikh', 1], ['Sara Khan', 1]] got=[{'applicant_id': 1, 'interview_count': 1}, {'applicant_id': 4, 'interview_count': 1}, {'applicant_id': 5, 'interview_count': 1}]", "got_status": "ok"}
-{"id": "db_interviews_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 2.6, "llm_calls": 1, "detail": "expected=[['System Admin', 3]] got=[{'employee_name': 'System Admin', 'interview_count': 3}, {'employee_name': 'Demo Dispatch', 'interview_count': 0}, {'employee_name': 'Guard One', 'interview_co", "got_status": "ok"}
 {"id": "db_invoice_lines_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 2.27, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_invoice_lines_sum_regular_hours", "category": "db", "status": "pass", "pass": true, "latency_s": 3.57, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_invoice_lines_sum_ot_hours", "category": "db", "status": "pass", "pass": true, "latency_s": 1.84, "llm_calls": 1, "detail": "", "got_status": "ok"}
@@ -166,14 +160,10 @@
 {"id": "db_leave_approval_policies_status_active", "category": "db", "status": "pass", "pass": true, "latency_s": 2.19, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_approval_policies_status_active_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 1.17, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_approval_policies_list", "category": "db", "status": "pass", "pass": true, "latency_s": 2.72, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_leave_approval_policies_list_ru", "category": "db", "status": "fail", "pass": false, "latency_s": 1.44, "llm_calls": 1, "detail": "expected=[[None], ['hr']] got=[{'leave_approval_policy_id': 1, 'department': None, 'min_days': 0, 'max_days': None, 'step_no': 1, 'resolver': 'reports_to'}, {'leave_approval_policy_id': 2, '", "got_status": "ok"}
 {"id": "db_leave_approval_policies_sum_min_days", "category": "db", "status": "pass", "pass": true, "latency_s": 5.9, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_approval_steps_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 2.94, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_approval_steps_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 1.85, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_approval_steps_count_b", "category": "db", "status": "pass", "pass": true, "latency_s": 1.33, "llm_calls": 1, "detail": "", "got_status": "ok"}
-{"id": "db_leave_approval_steps_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 1.74, "llm_calls": 1, "detail": "expected=[['System Admin', 10]] got=[{'employee_name': 'Guard One', 'leave_approval_steps_count': 10}]", "got_status": "ok"}
-{"id": "db_leave_approval_steps_top1_step_no", "category": "db", "status": "fail", "pass": false, "latency_s": 2.76, "llm_calls": 1, "detail": "engine status=denied", "got_status": "denied"}
-{"id": "db_leave_approval_steps_fk_users", "category": "db", "status": "fail", "pass": false, "latency_s": 4.93, "llm_calls": 1, "detail": "expected=[[10]] got=[{'approval_steps_count': 0}]", "got_status": "ok"}
 {"id": "db_leave_balances_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 1.91, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_balances_sum_balance_days", "category": "db", "status": "pass", "pass": true, "latency_s": 7.23, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_balances_count_ru", "category": "db", "status": "pass", "pass": true, "latency_s": 2.1, "llm_calls": 1, "detail": "", "got_status": "ok"}
@@ -188,3 +178,13 @@
 {"id": "db_leave_requests_sum_days", "category": "db", "status": "pass", "pass": true, "latency_s": 3.23, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_types_count_a", "category": "db", "status": "pass", "pass": true, "latency_s": 2.68, "llm_calls": 1, "detail": "", "got_status": "ok"}
 {"id": "db_leave_types_status_active", "category": "db", "status": "pass", "pass": true, "latency_s": 1.66, "llm_calls": 1, "detail": "", "got_status": "ok"}
+{"id": "db_compliance_overrides_fkgroup_users", "category": "db", "status": "pass", "pass": true, "latency_s": 1.13, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_inbox_messages_fkgroup_users", "category": "db", "status": "pass", "pass": true, "latency_s": 1.26, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_inbox_threads_fkgroup_customers", "category": "db", "status": "pass", "pass": true, "latency_s": 1.27, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_inbox_threads_fkgroup_users", "category": "db", "status": "pass", "pass": true, "latency_s": 1.69, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_interviews_fkgroup_applicants", "category": "db", "status": "pass", "pass": true, "latency_s": 1.35, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_interviews_fkgroup_users", "category": "db", "status": "pass", "pass": true, "latency_s": 2.16, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_leave_approval_policies_list_ru", "category": "db", "status": "fail", "pass": false, "latency_s": 1.56, "llm_calls": 1, "detail": "expected=[[None], ['hr']] got=[]", "got_status": "ok", "pass_number": 2}
+{"id": "db_leave_approval_steps_fkgroup_users", "category": "db", "status": "fail", "pass": false, "latency_s": 1.4, "llm_calls": 1, "detail": "expected=[['System Admin', 10]] got=[{'name': 'Guard One', 'leave_approval_steps_count': 10}]", "got_status": "ok", "pass_number": 2}
+{"id": "db_leave_approval_steps_top1_step_no", "category": "db", "status": "pass", "pass": true, "latency_s": 1.64, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}
+{"id": "db_leave_approval_steps_fk_users", "category": "db", "status": "pass", "pass": true, "latency_s": 6.84, "llm_calls": 1, "detail": "", "got_status": "ok", "pass_number": 2}

@@ -1,3 +1,24 @@
 {
-  "tests/test_query_api.py::test_admin_query_end_to_end": true
+  "tests/test_query_api.py::test_admin_query_end_to_end": true,
+  "tests/test_documents.py::test_grounded_answer_with_citation": true,
+  "tests/test_documents.py::test_permission_guard_cannot_retrieve_admin_doc": true,
+  "tests/test_phase5_chat_live.py::test_hybrid_left_count_and_separation_policy": true,
+  "tests/test_phase5_chat_live.py::test_roman_urdu_database_question": true,
+  "tests/test_phase5_chat_live.py::test_persistence_across_app_restart": true,
+  "tests/test_query_api.py::test_guard_own_leave_balance_scoped": true,
+  "tests/test_real_corpus_eval.py::test_real_corpus_grounded_answer": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q01_active_guards]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q02_deployed_guards]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q03_ru_guard_one_annual_leave]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q04_sites_list]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q06_customer_of_site]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q07_attendance_october]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q08_ru_employees_working]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q09_pending_leave]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q10_guard_one_attendance]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q11_payroll_net_total]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q12_customer_names]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q13_ru_harbor_shift]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q14_probation_count]": true,
+  "tests/test_text_to_sql_eval.py::test_eval_case[q15_approved_attendance]": true
 }

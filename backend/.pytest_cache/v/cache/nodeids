@@ -1,4 +1,11 @@
 [
+  "tests/test_admin_api.py::test_admin_endpoints_require_auth",
+  "tests/test_admin_api.py::test_admin_user_list_and_roundtrip",
+  "tests/test_admin_api.py::test_audit_log_filter_and_pagination",
+  "tests/test_admin_api.py::test_create_duplicate_email_rejected",
+  "tests/test_admin_api.py::test_non_admin_forbidden",
+  "tests/test_admin_api.py::test_role_permissions_roundtrip",
+  "tests/test_admin_api.py::test_update_missing_user_404",
   "tests/test_audit.py::test_allowed_check_writes_no_denial_audit",
   "tests/test_audit.py::test_denied_permission_check_writes_audit",
   "tests/test_audit.py::test_failed_login_writes_audit",

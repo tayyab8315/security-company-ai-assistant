@@ -66,6 +66,7 @@ def _settings(**overrides) -> Settings:
     base = dict(
         openrouter_api_key="or-test-key",
         gemini_api_key="gm-test-key",
+        llm_primary_provider="openrouter",
         openrouter_max_retries=0,
         gemini_max_retries=0,
     )

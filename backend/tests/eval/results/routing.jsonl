@@ -33,5 +33,5 @@
 {"id": "route_doc_ru2", "category": "routing", "status": "pass", "pass": true, "latency_s": 4.14, "llm_calls": 3, "detail": "", "route": "documents"}
 {"id": "route_hybrid", "category": "routing", "status": "pass", "pass": true, "latency_s": 4.48, "llm_calls": 3, "detail": "", "route": "hybrid"}
 {"id": "route_hybrid2", "category": "routing", "status": "pass", "pass": true, "latency_s": 4.31, "llm_calls": 3, "detail": "", "route": "hybrid"}
-{"id": "route_general_thanks", "category": "routing", "status": "fail", "pass": false, "latency_s": 0.04, "llm_calls": 0, "detail": "route=clarification not in ['general']", "route": "clarification"}
 {"id": "route_general_bye", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.95, "llm_calls": 1, "detail": "", "route": "general"}
+{"id": "route_general_thanks", "category": "routing", "status": "pass", "pass": true, "latency_s": 0.07, "llm_calls": 0, "detail": "", "route": "general", "pass_number": 2}

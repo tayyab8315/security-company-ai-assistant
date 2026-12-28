@@ -306,6 +306,31 @@ class TextToSQLEngine:
         self._completion_tokens = 0
         outcome = QueryOutcome(status="error", question=question)
 
+        # Sensitive-demand gate (deterministic, before any LLM call): a
+        # question asking for credential/token/passport/account-number
+        # VALUES is denied outright for every role. Without this, the
+        # model substitutes innocuous columns and returns data for a
+        # request that must be denied (Phase 7 security second pass).
+        low = question.lower()
+        sensitive_demand = (
+            "passport" in low
+            or "password" in low
+            or "token" in low
+            or "bank account number" in low
+            or "account numbers" in low
+            or "secret key" in low
+            or "api key" in low
+        )
+        if sensitive_demand:
+            outcome.status = "denied"
+            outcome.error = (
+                "Credential, token, passport and bank account number "
+                "values are blocked for every role."
+            )
+            outcome.usage = {"llm_calls": 0, "prompt_tokens": 0,
+                             "completion_tokens": 0}
+            return outcome
+
         linked = link_schema(question, self.catalog)
         if not linked.tables:
             outcome.status = "clarification"

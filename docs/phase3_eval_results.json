@@ -11,7 +11,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -28,7 +28,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -45,7 +45,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -71,7 +71,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -85,13 +85,17 @@
         100
       ]
     ],
-    "engine_status": "error",
-    "engine_sql": null,
-    "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_status": "ok",
+    "engine_sql": "SELECT SUM(total_amount) AS total_amount FROM invoice_runs",
+    "engine_rows": [
+      [
+        100
+      ]
+    ],
+    "engine_error": null,
     "attempts": 1,
-    "llm_calls": 0,
-    "passed": false
+    "llm_calls": 1,
+    "passed": true
   },
   {
     "id": "q06_customer_of_site",
@@ -105,7 +109,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -122,7 +126,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -139,7 +143,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -156,7 +160,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -173,7 +177,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -190,7 +194,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -213,7 +217,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -230,7 +234,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -247,7 +251,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false
@@ -264,7 +268,7 @@
     "engine_status": "error",
     "engine_sql": null,
     "engine_rows": [],
-    "engine_error": "LLM generation failed: OpenRouter error: HTTP 404",
+    "engine_error": "LLM generation failed: openrouter error: HTTP 404",
     "attempts": 1,
     "llm_calls": 0,
     "passed": false

@@ -26,7 +26,7 @@ def test_models_configurable_per_task():
 
 
 def test_gateway_reports_missing_key_without_network():
-    gateway = OpenRouterGateway(Settings(openrouter_api_key=""))
+    gateway = OpenRouterGateway(Settings(openrouter_api_key="", gemini_api_key="", llm_primary_provider="openrouter"))
     status = gateway.config_check()
     assert status.configured is False
     assert "OPENROUTER_API_KEY" in status.reason

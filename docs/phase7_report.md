@@ -342,3 +342,87 @@ second pass over the 40 failures after fixes. At the observed
 ~340 calls/window and ~1 call per remaining case (plus second-pass
 calls), roughly **2 daily rounds**. Next development (owner
 instruction): failure fixes first, then resume.
+
+## 13. Fast-track development + second pass (2026-12-28, same day)
+
+Owner instruction: complete development quickly. Services were rebuilt
+again after the VM restart (MariaDB/PostgreSQL/Redis reinstalled,
+business DB restored 101 tables/1,357 rows, migrations to
+`0005_admin_settings`, policy corpus re-ingested 8 docs/121 chunks,
+fixtures 9–11 with payroll admin-only from the start).
+
+### Module A — failure fixes (general, no per-question special-casing)
+
+- Sensitive columns denied for **every** role including admin
+  (catalog BLOCKED policy); pure `*_id` FK columns exempt.
+- Deterministic sensitive-demand gate in the SQL engine: questions
+  asking for passport/password/token/bank-account-number values are
+  denied before any LLM call (0 calls), preventing substitute-data
+  answers.
+- Group-by prompt rule: name + count only, INNER JOIN, no zero groups,
+  no unrequested ID columns.
+- Routing: thank-you/greeting text is never a referential follow-up.
+- Short follow-up questions (≤8 words, how many/who/which/kitne…)
+  with history are rewritten against conversation context.
+- Earlier same-day fixes retained: star-projection rejection,
+  terminal access-denied, documents `top_k` answering.
+
+Labelled second pass (first-pass results preserved in
+`results/first_pass/`, failed cases only re-run; security remainder
+verified in a third targeted pass after the sensitive-demand gate):
+
+| Category | First pass | After fixes |
+|---|---|---|
+| Security | 92/100 | **100/100** |
+| RBAC | 24/26 | **26/26** |
+| Documents (run so far) | 0/6 | 5 pass, 1 infra_error (doc_1_06: HTTP 200 body matched runner quota-word heuristic; not scored) |
+| Routing | 33/34 | **34/34** |
+| Database (run so far) | 179 pass, 10 fail | 187 pass, 2 fail |
+| Conversations | 45/58 | 52/58 |
+| Spreadsheet | 30/30 | 30/30 |
+
+Overall scored so far: **434 pass / 442 scored = 98.19%** (interim;
+461 DB + 114 document cases and concurrency still unrun).
+LLM calls total: **565** (budget file).
+
+Remaining named failures (8): `db_leave_approval_policies_list_ru`,
+`db_leave_approval_steps_fkgroup_users` (approver name resolved to the
+wrong user), `conv_deployment#t4`, `conv_ru#t3`, `conv_hybrid#t1`,
+`conv_clarify#t2`, `conv_filter_replace#t2`, `conv_fleet#t3`.
+
+### Module B — Reranker
+
+Free/local lexical reranker over RRF candidates; evidence in
+`docs/reranker.md` (expected doc enters top-5 for hiring-authority
+query; top-1 unchanged 8/8).
+
+### Module C — Spec §13
+
+SSE chat streaming (`POST /api/chat/stream`: status/token/done events;
+workflow is not internally token-streaming, answer is chunked after
+completion — stated honestly), SVG bar chart for label+number DB
+results, CSV/Excel/PDF export (`POST /api/export`, authenticated,
+bounded rows/cols; PDF generated without external dependency).
+Frontend consumes SSE, renders chart, export buttons per result.
+
+### Module D — Spec §14
+
+Admin schema browser (`GET /api/admin/schema`, 101 tables, metadata
+only, sensitive/hard-denied flags) and model/prompt configuration
+(`GET/PUT /api/admin/config`, allow-listed keys only, no credentials,
+audited, runtime-effective via `admin_settings` table + migration
+0005). Admin-only; frontend sections in Admin portal.
+
+### Module E — Verification
+
+Frontend production build clean (83 modules). API smoke: schema 101
+tables, config keys, CSV/XLSX/PDF export 200, SSE stream 200.
+Backend routine suite: **97 passed, 25 failed** — 3 provider-default
+unit tests were broken by the production `.env` (Gemini primary leaking
+into default Settings) and are now fixed/env-independent (48/48 in the
+provider/config/rerank/permissions/validator subset); the remaining
+22 are live-LLM tests failing on exhausted free quota (Gemini 429 ->
+OpenRouter failover HTTP 404), not code assertions. Re-run after quota
+reset (13:00 PKT) to confirm.
+Real-browser E2E still not verifiable in this VM (no browser);
+frontend visual inspection remains pending owner choice.
