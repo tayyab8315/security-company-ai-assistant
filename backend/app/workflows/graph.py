@@ -114,6 +114,25 @@ _DOC_CUES = (
     "rules", "rule", "handbook", "manual", "says about", "say about",
     "gratuity", "retirement", "gate pass", "final settlement", "separation",
     "annual leave", "sick leave", "entitlement", "eligible", "eligibility",
+    # Named document types/topics that carry no "policy" word — without
+    # these, "Who approves hiring for a security guard, per the hiring
+    # authority matrix?" scored only the DB cue "guard" and misrouted to
+    # database (observed 2026-12-28/29).
+    "matrix", "authority matrix", "hiring authority", "approval matrix",
+    "mobile phone", "capability building", "salary disbursement", "circular",
+    "standard operating",
+)
+# Explicit reference to a named document: "per the hiring authority
+# matrix", "according to the retirement policy", "as per the manual".
+# Such a reference is document intent even when the question also mentions
+# guards/employees (DB cues); only a strong count/list question stays
+# database/hybrid via the scoring below.
+_DOC_REFERENCE = re.compile(
+    r"\b(?:per|according to|as per|under|from)\s+"
+    r"(?:the\s+|our\s+|company\s+)?"
+    r"(?:[\w-]+\s+){0,3}"
+    r"(?:matrix|policy|policies|manual|handbook|guidelines?|procedures?|"
+    r"documents?|circular|sop)\b"
 )
 _GREETING = {
     "hello", "hi", "hey", "salam", "salaam", "aoa", "assalam", "alaikum",
@@ -244,6 +263,15 @@ class ChatWorkflow:
         doc_score = max(_score(t, _DOC_CUES) for t in texts)
         db_strong = any(s in t for t in texts for s in _DB_STRONG)
         compound = ("," in resolved) or (" and " in low) or (" aur " in low)
+        doc_reference = any(_DOC_REFERENCE.search(t) for t in texts)
+
+        if doc_reference and not db_strong:
+            return {"route": "documents"}
+        if doc_reference:
+            # Strong count/list + explicit document reference: let the
+            # reference outweigh incidental DB cues in the scoring below
+            # (compound questions still become hybrid first).
+            doc_score += 2
 
         if db_strong and doc_score > 0 and compound:
             m = re.split(r",?\s+and\s+what\s+does\s+", resolved, flags=re.I)

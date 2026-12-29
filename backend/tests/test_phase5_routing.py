@@ -88,6 +88,39 @@ def test_policy_question_goes_documents(client, admin_token, counters):
     assert body["citations"] and "Leave" in body["citations"][0]["document_title"], body
 
 
+@pytest.mark.parametrize("question", [
+    # Regression (2026-12-28/29): explicit document reference but the only
+    # cue scored was the DB cue "guard" -> misrouted to database.
+    "Who approves hiring for a security guard, per the hiring authority matrix?",
+    "What does the gratuity policy say about eligibility?",
+    "What is the mobile phone policy for guards on duty?",
+    "According to the retirement policy, at what age do employees retire?",
+    "As per the approval matrix, who approves overtime for a supervisor?",
+    "Under the gate pass procedure, who can authorize material leaving a site?",
+])
+def test_document_reference_questions_go_documents(
+        client, admin_token, counters, question):
+    body = _chat(client, admin_token, question)
+    assert body["route"] == "documents", body
+    assert counters["engine"] == 0 and counters["rag"] >= 1, counters
+
+
+@pytest.mark.parametrize("question", [
+    "How many active guards do we have right now?",
+    "How many guards are currently deployed?",
+    "List all sites with city names.",
+    "Which shifts have no guard assigned yet?",
+    "Show employee count by role.",
+    "How many employees are currently on probation?",
+    "Who is deployed at the main gate site?",
+])
+def test_database_questions_still_go_database(
+        client, admin_token, counters, question):
+    body = _chat(client, admin_token, question)
+    assert body["route"] == "database", body
+    assert counters["engine"] >= 1 and counters["rag"] == 0, counters
+
+
 def test_count_question_goes_database(client, admin_token, counters):
     body = _chat(client, admin_token, "How many guards are deployed?")
     assert body["route"] == "database", body
