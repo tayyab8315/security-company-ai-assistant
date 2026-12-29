@@ -99,8 +99,21 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     qdrant_documents_collection: str = "documents"
     rag_top_k: int = 5
-    rag_candidate_k: int = 30
+    # P5: larger candidate pool for the semantic reranker to re-order.
+    rag_candidate_k: int = 50
     rag_min_dense_score: float = 0.22
+    # P5 weighted RRF fusion (dense leg slightly favoured: sparse is
+    # hashed-TF, dense is the multilingual MiniLM).
+    rag_dense_weight: float = 1.0
+    rag_sparse_weight: float = 0.85
+    rag_expansion_enabled: bool = True
+    # P5 semantic cross-encoder reranker (free/local fastembed ONNX).
+    # Model files download into reranker_cache_dir (gitignored via
+    # storage/); if unavailable, retrieval falls back to the lexical
+    # reranker. Set RERANKER_ENABLED=false to disable.
+    reranker_enabled: bool = True
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_cache_dir: str = "storage/model_cache"
     chunk_target_chars: int = 800
     chunk_overlap_chars: int = 100
     spreadsheet_max_rows: int = 20000

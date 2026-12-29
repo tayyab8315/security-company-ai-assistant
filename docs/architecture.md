@@ -27,7 +27,7 @@ Browser ──HTTPS──> nginx (optional) ──> FastAPI (uvicorn, :8000)
 | Orchestration | `backend/app/workflows/` | LangGraph graph: context → supervisor → db/doc/hybrid/general/clarify → verification → respond → persist |
 | Text-to-SQL | `backend/app/text_to_sql/` | Global semantic schema planner (P1), schema linking, dynamic SQL generation, SQLGlot AST validation, SQL semantic verification (P3), self-correction |
 | Execution | `backend/app/execution/` | Read-only execution + result verification |
-| RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, RRF, lexical reranker (`docs/reranker.md`), citations |
+| RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, weighted RRF, semantic cross-encoder + lexical reranker (P5, `docs/reranker.md`), citations |
 | LLM gateway | `backend/app/llm/` | Gemini primary, OpenRouter failover on 429/5xx/timeout only (`docs/gemini_provider.md`) |
 | Data | `backend/app/database/` | Business (MariaDB, read-only) + app (PostgreSQL) sessions/models |
 | Security | `backend/app/auth/`, `backend/app/monitoring/` | JWT, RBAC, audit log; see `docs/security.md` |
@@ -175,5 +175,7 @@ rejected). Chat responses carry `context_resolution` audit metadata
 The backend is stateless apart from the stores above; run multiple uvicorn
 workers/instances behind nginx for horizontal scaling. Embedding runs
 locally (multilingual MiniLM via fastembed/ONNX); the reranker is a local
-lexical scorer with no model download. LLM latency/quota, not local compute,
+semantic cross-encoder (ms-marco MiniLM, ~87 MB, gitignored cache) blended
+with a lexical scorer, falling back to lexical-only if the model is
+unavailable (P5, `docs/reranker.md`). LLM latency/quota, not local compute,
 is the practical throughput limit on free-tier keys.

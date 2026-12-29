@@ -48,6 +48,12 @@ def rerank_score(query: str, result: dict) -> float:
     )
     dense = float(result.get("dense_score") or 0.0)
     rrf = float(result.get("rrf_score") or 0.0)
+    # Metadata boost (P5): an explicit "page N" in the question boosts
+    # chunks from that page; title/section boosts are above.
+    page_boost = 0.0
+    page_match = re.search(r"\bpage\s+(\d+)\b", query.lower())
+    if page_match and result.get("page") is not None:
+        page_boost = 0.30 if int(page_match.group(1)) == result["page"] else 0.0
     return (
         rrf * 10.0
         + coverage * 0.45
@@ -56,6 +62,7 @@ def rerank_score(query: str, result: dict) -> float:
         + phrase * 0.25
         + numeric_hits * 0.20
         + max(dense, 0.0) * 0.30
+        + page_boost
     )
 
 
