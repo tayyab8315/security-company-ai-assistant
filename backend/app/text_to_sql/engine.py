@@ -5,10 +5,17 @@ join path, filters, aggregation intent over the full permission-filtered
 catalog; zero LLM calls) + schema linking (deterministic; the fallback
 path when the planner is not confident) -> verified examples + semantic
 definitions retrieval -> ONE structured LLM call producing a Pydantic
-query plan + MariaDB SQL -> SQLGlot validation (fail closed) -> guard
-row-scope check -> read-only execution -> deterministic result
-verification -> bounded self-correction (max 2 retries, every attempt
-re-validated; controls are never weakened to force success).
+query plan + MariaDB SQL -> SQLGlot validation (fail closed) -> SQL
+semantic verification (deterministic AST checks, P3: the SQL must mean
+what the normalized question + plan asked — filters, status semantics,
+aggregation, joins/fan-out, group-by shape, anti-joins, negation,
+date/number grounding; zero LLM calls) -> guard row-scope check ->
+read-only execution -> deterministic result verification -> bounded
+self-correction (max 2 retries, every attempt re-validated and
+re-verified; a semantically wrong query is never executed, and if
+correction cannot fix it the request fails honestly rather than
+returning a wrong answer; controls are never weakened to force
+success).
 
 The LLM never sees the full schema, never sees hard-denied columns, and
 never writes the numbers in the final summary — the summary is built
@@ -41,6 +48,7 @@ from app.semantic_layer.examples import retrieve_examples
 from app.text_to_sql.linking import link_schema, tokenize
 from app.text_to_sql.plan import PlanAndSQL, QueryPlan
 from app.text_to_sql.planner import OWN_ROW_TABLES, plan_query
+from app.text_to_sql.semantic_verifier import verify_sql_semantics
 from app.text_to_sql.validator import validate_sql
 
 MAX_CORRECTIONS = 2
@@ -248,9 +256,10 @@ class TextToSQLEngine:
         )
         if correction:
             user += (
-                f"\n\nYour previous attempt failed validation/execution with this "
-                f"error: {correction}\nProduce a corrected plan and SQL. Do not "
-                f"weaken any rule to make it pass."
+                f"\n\nYour previous attempt failed validation, semantic "
+                f"verification or execution with this error: {correction}\n"
+                f"Produce a corrected plan and SQL that fixes exactly "
+                f"that problem. Do not weaken any rule to make it pass."
             )
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
@@ -422,6 +431,7 @@ class TextToSQLEngine:
         sample_values = self._sample_values(view)
 
         correction: str | None = None
+        semantic_verification: dict | None = None
         for attempt in range(MAX_CORRECTIONS + 1):
             outcome.attempts = attempt + 1
             messages = self._build_messages(
@@ -486,6 +496,39 @@ class TextToSQLEngine:
                 correction = _sanitize_error("; ".join(validation.errors))
                 continue
 
+            # SQL semantic verification (P3): deterministic AST checks
+            # that the SQL means what the normalized question + P1 plan
+            # asked, BEFORE execution. A mismatch is never executed:
+            # specific issues feed the bounded self-correction loop;
+            # terminal issues (sensitive columns, un-scopable guard
+            # account) deny immediately.
+            semantic = verify_sql_semantics(
+                sql, nq, semantic_plan, role,
+                business_user_id=business_user_id,
+                catalog=self.catalog,
+                reference_date=REFERENCE_DATE,
+            )
+            semantic_verification = semantic.to_dict()
+            outcome.verification = {"semantic": semantic_verification}
+            if not semantic.ok:
+                if semantic.terminal:
+                    outcome.status = "denied"
+                    outcome.error = (
+                        "The generated query referenced data that is "
+                        "denied for every role, or personal records that "
+                        "cannot be scoped to the caller; denied."
+                    )
+                    break
+                # Not _sanitize_error: the feedback literals come from
+                # the plan/confirmed definitions (e.g. status =
+                # 'deployed'), not from data, and the model needs them
+                # verbatim to repair the query.
+                correction = (
+                    "semantic verification failed — the SQL does not mean "
+                    "what the question asked: " + semantic.feedback
+                )[:1200]
+                continue
+
             # Guard row-scope: enforced on the validated AST, never in prompts alone.
             if role == Role.guard and set(validation.tables) & OWN_ROW_TABLES:
                 if business_user_id is None:
@@ -504,6 +547,7 @@ class TextToSQLEngine:
                 continue
 
             verification = self._verify(plan, sql, result)
+            verification["semantic"] = semantic_verification
             outcome.rows = result.rows
             outcome.columns = result.columns
             outcome.verification = verification
@@ -521,6 +565,11 @@ class TextToSQLEngine:
             "planner_llm_calls": 0,
             "planner_usable": semantic_plan.usable,
             "planner_confidence": round(semantic_plan.confidence, 3),
+            "semantic_verifier_llm_calls": 0,
+            "semantic_verification_ok": (
+                semantic_verification["ok"]
+                if semantic_verification else None
+            ),
             "normalization_language": normalized.language,
             "normalization_confidence": normalized.confidence,
             "normalized_question": nq,

@@ -25,7 +25,7 @@ Browser ──HTTPS──> nginx (optional) ──> FastAPI (uvicorn, :8000)
 |---|---|---|
 | API routes | `backend/app/api/`, `backend/app/auth/` | Chat, query, documents, analysis, admin, exports, auth |
 | Orchestration | `backend/app/workflows/` | LangGraph graph: context → supervisor → db/doc/hybrid/general/clarify → verification → respond → persist |
-| Text-to-SQL | `backend/app/text_to_sql/` | Global semantic schema planner (P1), schema linking, dynamic SQL generation, SQLGlot AST validation, self-correction |
+| Text-to-SQL | `backend/app/text_to_sql/` | Global semantic schema planner (P1), schema linking, dynamic SQL generation, SQLGlot AST validation, SQL semantic verification (P3), self-correction |
 | Execution | `backend/app/execution/` | Read-only execution + result verification |
 | RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, RRF, lexical reranker (`docs/reranker.md`), citations |
 | LLM gateway | `backend/app/llm/` | Gemini primary, OpenRouter failover on 429/5xx/timeout only (`docs/gemini_provider.md`) |
@@ -78,6 +78,44 @@ question about the topic still routes to documents. Chat responses
 carry `original_question`, `normalized_question` and `normalization`
 metadata. Tests: `backend/tests/test_normalization.py` (mocked LLM, no
 quota).
+
+## SQL semantic verification (P3, 2026-12-29)
+`backend/app/text_to_sql/semantic_verifier.py` runs after the SQLGlot
+safety validator and **before execution**, with **zero LLM calls**
+(deterministic AST checks; an LLM judge would spend the binding
+free-tier quota per query without a stronger oracle than the plan +
+confirmed definitions). It verifies the generated SQL means what the
+normalized question + P1 plan asked: required filters present with
+correct values (equivalent forms accepted — `IN (1)`, `<> 0`,
+`>= lo AND < next-month`, `YEAR()+MONTH()`, `NOT EXISTS` anti-joins),
+confirmed status semantics (`users.status` 1 = still employed / 0 =
+has left, `employment_status` stage only and never overriding it —
+`employment_status = 'active'` as a still-employed proxy is rejected
+because it excludes probation — numeric status rule 1/0, string
+vocabularies like `sites.status = 'open'`, synthetic placeholder
+statuses never filtered/grouped), aggregation intent (count vs sum vs
+list, `COUNT(DISTINCT ...)` where the planner requires distinct
+people, planned metric column, header-total grain repair via a
+line-level column), join path matching the plan with no fan-out
+duplication (child-table joins under `COUNT`/`SUM`/`AVG`, unplanned
+bridge tables), group-by shape (dimension name + aggregate, no id
+projections, no zero-count groups unless asked — and then `LEFT JOIN`
++ `COUNT(key)` required), anti-joins for unassigned/not-deployed,
+negation handling (`not pending`, `not deployed` never answered with
+the positive filter), date/number filters grounded in the normalized
+question (no invented thresholds or periods), sensitive columns and
+guard row scope per personal-record table. When the planner fell
+back, plan-shaped checks are skipped but question-grounded checks
+(status, negation, aggregation cue, synthetic status, grounding,
+guard scope, fan-out) still run. A mismatch is **never executed**:
+specific issues feed the existing bounded self-correction loop
+(≤ 2 retries, every attempt re-validated and re-verified); terminal
+issues (sensitive columns, un-scopable guard account) deny
+immediately; if correction is exhausted the request fails honestly
+instead of returning a wrong answer. Outcomes carry
+`verification.semantic` and usage `semantic_verifier_llm_calls: 0` /
+`semantic_verification_ok`. Tests:
+`backend/tests/test_semantic_verifier.py` (mocked LLM, no quota).
 
 ## Key design rules (spec-mandated)
 - **Dynamic Text-to-SQL is primary** for database questions — no hardcoded

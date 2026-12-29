@@ -273,21 +273,22 @@ def test_planner_failure_returns_unusable_plan_not_exception():
 # Engine integration (fake gateway + fake execution, zero live calls)
 # ---------------------------------------------------------------------------
 class _FakeGateway:
-    def __init__(self, sql: str):
-        self.sql = sql
+    def __init__(self, sql: str | list[str]):
+        self.sqls = [sql] if isinstance(sql, str) else list(sql)
         self.calls: list[list[dict]] = []
 
     def chat(self, *, task, messages, structured=False):
         self.calls.append(messages)
+        sql = self.sqls[min(len(self.calls) - 1, len(self.sqls) - 1)]
         content = json.dumps({
             "plan": {"intent": "count", "tables": ["users"]},
-            "sql": self.sql,
+            "sql": sql,
         })
         return {"choices": [{"message": {"content": content}}],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
 
 
-def _engine(monkeypatch, sql: str) -> tuple[TextToSQLEngine, _FakeGateway]:
+def _engine(monkeypatch, sql) -> tuple[TextToSQLEngine, _FakeGateway]:
     gateway = _FakeGateway(sql)
     monkeypatch.setattr(
         engine_module, "execute_sql",
@@ -317,9 +318,19 @@ def test_engine_prompt_consumes_semantic_plan(monkeypatch):
 
 
 def test_engine_falls_back_to_linking_only_prompt(monkeypatch):
-    engine, gateway = _engine(
-        monkeypatch,
-        "SELECT COUNT(DISTINCT user_id) AS n FROM shift_assignments")
+    # Planner falls back on the unresolved negation (no SEMANTIC PLAN in
+    # the prompt, previous linking-only path). Since P3, the first
+    # generated SQL — counting assignment rows for "not deployed", the
+    # opposite question — is caught by semantic verification before
+    # execution and repaired through the bounded correction loop.
+    engine, gateway = _engine(monkeypatch, [
+        "SELECT COUNT(DISTINCT user_id) AS n FROM shift_assignments",
+        "SELECT COUNT(*) AS n FROM users "
+        "LEFT JOIN shift_assignments "
+        "ON shift_assignments.user_id = users.user_id "
+        "WHERE users.role_id = 3 "
+        "AND shift_assignments.shift_assignment_id IS NULL",
+    ])
     outcome = engine.ask("How many guards are not deployed?",
                          role=Role.admin)
     assert outcome.status == "ok", outcome.error
@@ -327,6 +338,9 @@ def test_engine_falls_back_to_linking_only_prompt(monkeypatch):
     assert "SEMANTIC PLAN" not in prompt  # previous path, unchanged
     assert outcome.usage["planner_usable"] is False
     assert outcome.semantic_plan["fallback_reason"]
+    assert outcome.attempts == 2
+    assert "anti-join" in gateway.calls[1][-1]["content"]
+    assert outcome.usage["semantic_verification_ok"] is True
 
 
 def test_sensitive_demand_denied_before_planner_and_llm(monkeypatch):
