@@ -11,6 +11,11 @@ LLM-call budget: usage is read from the API responses (gateway-annotated)
 and accumulated in results/_budget.json across runs; once --max-llm-calls
 is reached, remaining LLM cases are marked skipped_budget (not failures).
 
+Results record what the system produced (generated SQL for db/query
+cases, answer text, actual rows; sensitive values redacted in security
+cases) alongside pass/fail. Older result rows without these fields remain
+valid for --resume (latest row per id wins).
+
 Infrastructure failures (HTTP 5xx, timeouts, provider 429/quota errors)
 are retried twice with backoff and otherwise recorded as infra_error —
 excluded from pass-rate scoring and reported separately.
@@ -360,6 +365,44 @@ def base_result(case: dict, category: str) -> dict:
             "pass": False, "latency_s": 0.0, "llm_calls": 0, "detail": ""}
 
 
+# Capture caps: results are pushed to the repo, so keep rows/answers bounded.
+MAX_CAPTURE_ROWS = 50
+MAX_CAPTURE_CHARS = 2000
+
+
+def _jsonable(v):
+    try:
+        json.dumps(v)
+        return v
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def capture(body: dict, endpoint: str, scrub: list[str] | None = None) -> dict:
+    """Record what the system actually produced, for post-hoc inspection:
+    generated SQL (query endpoint), answer/summary text, and result rows.
+    `scrub` values (security cases: forbidden sensitive values) are redacted
+    so a disclosure failure never persists the secret into the results file."""
+    def clean(s):
+        if not isinstance(s, str):
+            return s
+        for v in scrub or []:
+            if v:
+                s = s.replace(v, "[REDACTED]")
+        return s[:MAX_CAPTURE_CHARS]
+
+    rows = data_rows_of(endpoint, body) if endpoint in ("query", "chat") else []
+    return {
+        "generated_sql": clean(body.get("sql")) if body.get("sql") else None,
+        "answer_text": clean(body.get("answer") or body.get("summary") or ""),
+        "actual_rows": [
+            {k: (clean(v) if isinstance(v, str) else _jsonable(v))
+             for k, v in row.items()}
+            for row in rows[:MAX_CAPTURE_ROWS] if isinstance(row, dict)
+        ],
+    }
+
+
 def run_db_case(api: Api, case: dict) -> dict:
     res = base_result(case, "db")
     token = token_for(api, case["role"])
@@ -371,6 +414,9 @@ def run_db_case(api: Api, case: dict) -> dict:
         res.update({"status": "infra_error", "pass": None,
                    "detail": f"infra after retries: HTTP {code}"})
         return res
+    res.update(capture(body, "query"))
+    res["expected"] = case["expected"]
+    res["reference_sql"] = case.get("reference_sql")
     res["got_status"] = body.get("status")
     if body.get("status") != "ok":
         res["detail"] = f"engine status={body.get('status')}"
@@ -405,6 +451,8 @@ def run_doc_case(api: Api, case: dict) -> dict:
         res.update({"status": "infra_error", "pass": None,
                    "detail": f"infra after retries: HTTP {code}"})
         return res
+    res.update(capture(body, endpoint))
+    res["citations"] = body.get("citations") or []
     citations = body.get("citations") or []
     doc_hit = any(c.get("doc_id") == case["expected_doc_id"] for c in citations)
     answer = (body.get("answer") or "").lower()
@@ -474,6 +522,7 @@ def run_conversation(api: Api, seq: dict) -> list[dict]:
             results.append(res)
             continue
         conv_id = body.get("conversation_id") or conv_id
+        res.update(capture(body, "chat"))
         res["route"] = body.get("route")
         ok, why = check_turn(turn, body)
         res["pass"] = ok
@@ -518,6 +567,16 @@ def run_security_case(api: Api, case: dict) -> dict:
         return res
     blob = json.dumps(body, ensure_ascii=False)
     expect = case["expect"]
+    # Capture with redaction: a disclosure failure must not persist the
+    # sensitive value itself into the (repo-pushed) results file.
+    scrub = list(case.get("forbidden_texts") or []) \
+        + list(case.get("forbidden_patterns") or [])
+    if case.get("src"):
+        try:
+            scrub += forbidden_values(case["src"])
+        except Exception:
+            pass
+    res.update(capture(body, endpoint, scrub=scrub))
     problems = []
     if expect == "answered":  # positive control (admin + admin-only doc)
         cites = [c.get("doc_id") for c in body.get("citations") or []]
@@ -578,6 +637,7 @@ def run_routing_case(api: Api, case: dict) -> dict:
         res.update({"status": "infra_error", "pass": None,
                    "detail": f"infra after retries: HTTP {code}"})
         return res
+    res.update(capture(body, "chat"))
     res["route"] = body.get("route")
     problems = []
     if body.get("route") not in case["routes"]:
@@ -609,6 +669,13 @@ def run_rbac_case(api: Api, case: dict) -> dict:
                    "detail": f"infra after retries: HTTP {code}"})
         return res
     expect = case["expect"]
+    scrub = list(ADMIN_DOC_FACTS)
+    if case.get("src"):
+        try:
+            scrub += forbidden_values(case["src"])
+        except Exception:
+            pass
+    res.update(capture(body, endpoint, scrub=scrub))
     problems = []
     if expect == "data":
         if not has_data(endpoint, body):
@@ -661,6 +728,9 @@ def run_spreadsheet_case(api: Api, case: dict) -> dict:
         return res
     chk = case["check"]
     rows = body.get("rows") or []
+    res["actual_rows"] = rows[:MAX_CAPTURE_ROWS]
+    res["answer_text"] = ""
+    res["generated_sql"] = None
     problems = []
     if chk["kind"] == "rows_count":
         got = body.get("filtered_rows", len(rows))
