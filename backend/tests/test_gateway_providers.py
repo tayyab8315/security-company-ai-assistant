@@ -71,7 +71,9 @@ def _settings(**overrides) -> Settings:
         gemini_max_retries=0,
     )
     base.update(overrides)
-    return Settings(**base)
+    # _env_file=None: test code defaults, not the developer's local .env
+    # (a pinned GEMINI_MODEL there must not change these assertions).
+    return Settings(_env_file=None, **base)
 
 
 def test_gemini_primary_success_path(fake_http):
@@ -103,7 +105,7 @@ def test_gemini_default_model_and_max_tokens_floor(fake_http):
     gateway = OpenRouterGateway(_settings(llm_primary_provider="gemini"))
     gateway.chat(task="response", messages=[{"role": "user", "content": "hi"}])
     call = fake_http.calls[0]
-    assert call["json"]["model"] == "gemini-2.5-flash"
+    assert call["json"]["model"] == "gemini-3.5-flash-lite"
     assert call["json"]["max_tokens"] == 2048
 
 
@@ -192,7 +194,7 @@ def test_config_check_reports_gemini_primary(fake_http):
     assert status.configured is True
     assert status.primary_provider == "gemini"
     assert status.provider_configured == {"openrouter": True, "gemini": True}
-    assert status.models["sql"] == "gemini-2.5-flash"
+    assert status.models["sql"] == "gemini-3.5-flash-lite"
 
 
 def test_gemini_model_for_fallback_and_override():

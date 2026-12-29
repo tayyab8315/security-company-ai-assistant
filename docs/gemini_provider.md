@@ -24,7 +24,7 @@ and payload extras differ:
 |---|---|---|
 | Base URL | `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`) | `GEMINI_BASE_URL` (default `https://generativelanguage.googleapis.com/v1beta/openai`) |
 | Auth | `Authorization: Bearer <OPENROUTER_API_KEY>` | `Authorization: Bearer <GEMINI_API_KEY>` |
-| Model per task | `OPENROUTER_MODEL_<TASK>` | `GEMINI_MODEL_<TASK>`, falling back to `GEMINI_MODEL` (default `gemini-2.5-flash`) |
+| Model per task | `OPENROUTER_MODEL_<TASK>` | `GEMINI_MODEL_<TASK>`, falling back to `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) |
 | Extra payload | `provider.only` allowlist (`OPENROUTER_ALLOWED_PROVIDERS`) | `max_tokens` floor (see below); NO OpenRouter routing field is sent |
 | Timeout / retries | `OPENROUTER_TIMEOUT_SECONDS` / `OPENROUTER_MAX_RETRIES` | `GEMINI_TIMEOUT_SECONDS` / `GEMINI_MAX_RETRIES` |
 
@@ -50,7 +50,7 @@ All variables live in `.env` (see `.env.example`); defaults are in
 | `LLM_PRIMARY_PROVIDER` | `openrouter` | Provider tried first: `openrouter` or `gemini` (anything else normalises to `openrouter`) |
 | `GEMINI_API_KEY` | *(empty)* | Gemini API key; empty = provider not configured, never called |
 | `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | OpenAI-compatible Gemini endpoint |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Default Gemini model for all tasks |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Default Gemini model for all tasks. `gemini-2.5-flash` returns HTTP 404 "no longer available to new users" for new API keys (verified 2026-12-28 in GitHub Codespaces) |
 | `GEMINI_MODEL_ROUTING` / `_PLANNING` / `_SQL` / `_RAG` / `_VERIFICATION` / `_RESPONSE` | *(empty)* | Per-task overrides; empty = use `GEMINI_MODEL` |
 | `GEMINI_TIMEOUT_SECONDS` | `60` | Per-attempt HTTP timeout |
 | `GEMINI_MAX_RETRIES` | `2` | Bounded retries (exponential backoff) on transient errors before failover |
@@ -117,7 +117,7 @@ monkeypatching `httpx.Client` (zero live calls):
   (`…/v1beta/openai/chat/completions`), `Bearer` key, per-task model
   override, `max_tokens` floor ≥ 1024, no OpenRouter routing field,
   `provider` present in body + usage.
-- Gemini default model (`gemini-2.5-flash`) and 2048 floor.
+- Gemini default model (`gemini-3.5-flash-lite`; was `gemini-2.5-flash` until its 404 for new users, verified 2026-12-28) and 2048 floor.
 - Gemini 429 → failover to OpenRouter (allowlist payload intact,
   `provider: openrouter`).
 - Gemini timeout (`httpx.ConnectTimeout`) → failover to OpenRouter.

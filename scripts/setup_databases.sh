@@ -31,6 +31,15 @@ SQL
 
 if [ -n "${1:-}" ]; then
   echo "== Restoring business dump: $1 =="
+  echo "Recreating business database '$BDB_NAME' first (idempotent re-runs;"
+  echo "this DB holds the test dump, restored fresh from the dump file)."
+  sudo mariadb <<SQL
+DROP DATABASE IF EXISTS \`$BDB_NAME\`;
+CREATE DATABASE \`$BDB_NAME\`;
+GRANT SELECT ON \`$BDB_NAME\`.* TO '$BDB_USER'@'127.0.0.1';
+GRANT SELECT ON \`$BDB_NAME\`.* TO '$BDB_USER'@'localhost';
+FLUSH PRIVILEGES;
+SQL
   sudo mariadb "$BDB_NAME" < "$1"
 else
   echo "No dump path given — skipping business DB restore."

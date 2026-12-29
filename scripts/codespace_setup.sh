@@ -115,8 +115,10 @@ fi
 
 # ------------------------------------------------------------ packages ----
 if ! command -v mariadbd >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1 \
-   || ! command -v redis-server >/dev/null 2>&1; then
-  echo "== Installing MariaDB / PostgreSQL / Redis / Tesseract (apt) =="
+   || ! command -v redis-server >/dev/null 2>&1 \
+   || ! command -v tesseract >/dev/null 2>&1 \
+   || ! command -v pdftoppm >/dev/null 2>&1; then
+  echo "== Installing MariaDB / PostgreSQL / Redis / Tesseract / poppler (apt) =="
   # Codespaces images ship a yarn apt source whose signing key is missing,
   # which makes apt-get update fail ("repository is not signed"). We don't
   # need yarn, so drop that source if present (idempotent).
@@ -126,7 +128,9 @@ if ! command -v mariadbd >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1 \
   fi
   sudo apt-get update -qq
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-    mariadb-server postgresql redis-server tesseract-ocr curl unzip
+    mariadb-server postgresql redis-server tesseract-ocr poppler-utils curl unzip
+  # OCR needs BOTH tesseract and pdftoppm (poppler-utils); without pdftoppm
+  # scanned PDFs register as needs_ocr with 0 chunks (found 2026-12-28).
 fi
 
 if [ ! -x "$ROOT/bin/qdrant" ]; then
@@ -172,6 +176,10 @@ fi
 
 if [ -d "$ROOT/policy-pdfs" ]; then
   echo "== Ingesting policy PDFs from policy-pdfs/ =="
+  if ! command -v tesseract >/dev/null 2>&1 || ! command -v pdftoppm >/dev/null 2>&1; then
+    echo "WARNING: tesseract/pdftoppm missing — scanned PDFs will register"
+    echo "as needs_ocr with 0 chunks. Install tesseract-ocr + poppler-utils."
+  fi
   "$ROOT/.venv/bin/python" "$ROOT/scripts/ingest_real_corpus.py" "$ROOT/policy-pdfs" || \
     echo "Ingest reported an issue; document answers may be limited."
 fi

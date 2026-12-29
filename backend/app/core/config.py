@@ -70,7 +70,11 @@ class Settings(BaseSettings):
     # stored in code or in this repo.
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    gemini_model: str = "gemini-2.5-flash"
+    # Default updated 2026-12-28: gemini-2.5-flash returns HTTP 404
+    # "no longer available to new users" for new API keys (verified in
+    # GitHub Codespaces); gemini-3.5-flash-lite works. Env override:
+    # GEMINI_MODEL / GEMINI_MODEL_<TASK>.
+    gemini_model: str = "gemini-3.5-flash-lite"
     # Per-task overrides; empty string means "use gemini_model".
     gemini_model_routing: str = ""
     gemini_model_planning: str = ""

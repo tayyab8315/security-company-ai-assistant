@@ -70,7 +70,13 @@ def ingest_document(
         .one_or_none()
     )
     if existing is not None:
-        return existing
+        if existing.status in ("needs_ocr", "failed"):
+            # A previous attempt produced no chunks (e.g. OCR tools were
+            # missing). Returning it would pin the document at 0 chunks
+            # forever, so drop it and re-ingest from scratch.
+            delete_document(db, doc=existing, actor_email=owner_email)
+        else:
+            return existing
 
     mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     doc = Document(

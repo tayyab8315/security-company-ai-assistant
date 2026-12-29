@@ -40,7 +40,9 @@ Business definitions marked INFERRED-UNAPPROVED in
   observed in one daily window; earlier estimate ~250/day). Google
   reportedly routes `gemini-2.5-flash` to Gemini 3.5 Flash-Lite since
   2026-12-01, so served-model comparability across eval rounds is
-  approximate. Google may use free-tier prompts for training — use an
+  approximate. Default model is now `gemini-3.5-flash-lite`:
+  `gemini-2.5-flash` 404s ("no longer available to new users") for new
+  API keys, verified 2026-12-28 in GitHub Codespaces. Google may use free-tier prompts for training — use an
   approved/paid key for real company data.
 - OpenRouter is failover-only; its free models have proven unreliable
   (404/429), so failover is best-effort, not a guarantee.
