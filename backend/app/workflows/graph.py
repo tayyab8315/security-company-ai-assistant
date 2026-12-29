@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.database.models import Role
+from app import normalization as norm
 from app.llm.gateway import OpenRouterGateway
 from app.rag import service as rag_service
 from app.text_to_sql.engine import TextToSQLEngine
@@ -44,8 +45,10 @@ class ChatState(TypedDict, total=False):
     role: str
     business_user_id: int | None
     raw_question: str
-    detected_language: str
+    detected_language: str  # answer language: english|roman_urdu|urdu
     resolved_question: str
+    normalized_question: str  # canonical English form (P2)
+    normalization: dict
     is_follow_up: bool
     route: str  # database|documents|hybrid|general|clarification|spreadsheet
     denial: bool
@@ -143,7 +146,6 @@ _CAPABILITY = (
     "kya kar sakte ho", "your capabilities", "who are you", "tum kaun ho",
     "tum kon ho", "help me", "madad karo",
 )
-_SENSITIVE = ("password", "passport", "api key", "secret key", "bank account number")
 
 
 def _score(low: str, cues) -> int:
@@ -176,7 +178,11 @@ class ChatWorkflow:
     # ------------------------------------------------------------------
     def node_context(self, state: ChatState) -> dict:
         raw = state["raw_question"].strip()
-        language = lang.detect_language(raw)
+        # P2: normalize BEFORE routing/SQL/RAG. Deterministic first; one
+        # LLM translation only when deterministic confidence is low on
+        # non-English input (quota-safe). Original preserved in state.
+        det = norm.normalize_query(raw)
+        language = det.answer_language
         history = state.get("history") or []
         # Short questions inside a conversation ("How many were rejected?",
         # "Who has left?") depend on the previous subject even without a
@@ -184,18 +190,22 @@ class ChatWorkflow:
         short_question = (
             bool(history)
             and len(raw.split()) <= 8
-            and raw.lower().startswith(
-                ("how many", "how much", "who ", "which ", "what about",
-                 "kitne", "kitna", "kaun")
-            )
+            and (raw.lower().startswith(
+                    ("how many", "how much", "who ", "which ", "what about",
+                     "kitne", "kitna", "kaun"))
+                 or det.normalized.lower().startswith(
+                     ("how many", "how much", "who ", "which ")))
         )
         follow = (lang.is_followup(raw) or short_question) and bool(history)
         resolved = raw
+        normalized = det
         if lang.is_followup(raw) and not history:
             # Referential question with no context: cannot resolve.
             return {
                 "detected_language": language, "is_follow_up": True,
                 "resolved_question": raw, "route": "clarification",
+                "normalized_question": det.normalized,
+                "normalization": det.to_dict(),
                 "db_result": {}, "doc_result": {}, "final_answer": "",
                 "citations": [], "data": [], "retry_count": 0,
                 "verification": {}, "denial": False,
@@ -221,9 +231,29 @@ class ChatWorkflow:
                         resolved = out.strip().strip('"')
                 except AppError:
                     resolved = raw
+            # Normalized form follows the RESOLVED question; the answer
+            # language still follows the user's original message.
+            normalized = norm.normalize_query(resolved)
+            normalized.answer_language = language
+            normalized.original = raw
+        elif det.needs_llm:
+            def _translate(text: str) -> str:
+                return self._llm_text(
+                    task="routing",
+                    system=("Translate the user's question into English. "
+                            "Preserve names, numbers and dates exactly. "
+                            "Output ONLY the translation."),
+                    user=text,
+                )
+            try:
+                normalized = norm.normalize_query(raw, llm_translate=_translate)
+            except AppError:
+                normalized = det
         return {
             "detected_language": language, "is_follow_up": follow,
             "resolved_question": resolved,
+            "normalized_question": normalized.normalized,
+            "normalization": normalized.to_dict(),
             "db_result": {}, "doc_result": {}, "final_answer": "",
             "citations": [], "data": [], "retry_count": 0,
             "verification": {}, "denial": False, "route": "",
@@ -237,32 +267,40 @@ class ChatWorkflow:
         if state.get("route") == "clarification":
             return {"final_answer": _text("clarification", state["detected_language"])}
         resolved = state["resolved_question"]
+        normalized_q = state.get("normalized_question") or resolved
         low = " " + resolved.lower() + " "
+        nlow = " " + normalized_q.lower() + " "
         language = state["detected_language"]
 
-        # Sensitive-data demand: never routed to a data workflow.
-        if any(s in low for s in _SENSITIVE) and "polic" not in low:
+        # Sensitive-data demand: never routed to a data workflow. Checked
+        # on original + resolved + normalized (P2) so asking in Urdu /
+        # Roman Urdu / mixed script cannot bypass the gate; a policy
+        # question ABOUT the topic still routes to documents.
+        if norm.is_sensitive_demand(state.get("raw_question") or "",
+                                    resolved, normalized_q) \
+                and "polic" not in low and "polic" not in nlow:
             return {"route": "clarification", "denial": True,
                     "final_answer": _text("denial", language)}
 
-        tokens = set(re.findall(r"[a-z']+", low))
-        if (tokens & _GREETING or any(c in low for c in _CAPABILITY)) \
-                and _score(low, _DB_CUES) == 0 and _score(low, _DOC_CUES) == 0:
+        tokens = set(re.findall(r"[a-z']+", low + nlow))
+        if (tokens & _GREETING
+                or any(c in low or c in nlow for c in _CAPABILITY)) \
+                and _score(low + nlow, _DB_CUES) == 0 \
+                and _score(low + nlow, _DOC_CUES) == 0:
             return {"route": "general"}
 
-        if ("spreadsheet" in low or "excel" in low or "csv" in low) and \
-                any(w in low for w in ("upload", "file", "analy", "calculate")):
+        if any(w in low + nlow for w in ("spreadsheet", "excel", "csv")) and \
+                any(w in low + nlow for w in ("upload", "file", "analy", "calculate")):
             return {"route": "spreadsheet"}
 
-        # Score on the resolved question; for Roman Urdu also score the
-        # English expansion (the raw RU text hides English doc cues).
-        texts = [low]
-        if language == "roman_urdu":
-            texts.append(" " + lang.expand_roman_urdu(resolved) + " ")
+        # Score on the resolved question AND its normalized English form
+        # (P2: Urdu/Roman-Urdu/mixed text hides English router cues).
+        texts = [low, nlow]
         db_score = max(_score(t, _DB_CUES) for t in texts)
         doc_score = max(_score(t, _DOC_CUES) for t in texts)
         db_strong = any(s in t for t in texts for s in _DB_STRONG)
-        compound = ("," in resolved) or (" and " in low) or (" aur " in low)
+        compound = ("," in resolved) or (" and " in low) or (" aur " in low) \
+            or (" and " in nlow)
         doc_reference = any(_DOC_REFERENCE.search(t) for t in texts)
 
         if doc_reference and not db_strong:
@@ -296,7 +334,7 @@ class ChatWorkflow:
                         "documents (company policy/documents), hybrid (both), "
                         "general (greeting/smalltalk), clarification (too "
                         "ambiguous to act on). Output ONLY the label."),
-                user=resolved,
+                user=normalized_q,
             )
             label = out.strip().lower()
             if label in ("database", "documents", "hybrid", "general", "clarification"):
@@ -328,15 +366,18 @@ class ChatWorkflow:
         }
 
     def _doc_query_for(self, state: ChatState, question: str) -> str:
-        """Retrieval query: for Urdu/Roman-Urdu, an English expansion —
-        this is the fix for the Phase 4 transliteration miss."""
-        language = state["detected_language"]
-        if language == "english":
-            return question
-        if language == "roman_urdu":
-            expansion = lang.expand_roman_urdu(question)
-            if lang.ru_coverage(question) >= 0.5 and len(expansion.split()) >= 3:
-                return expansion
+        """Retrieval query: the normalized English form (P2) — this is
+        the fix for the Phase 4 transliteration miss, now unified for
+        Urdu script, Roman Urdu and mixed questions. One LLM translation
+        only when deterministic normalization confidence is low."""
+        if question == state.get("resolved_question") \
+                and state.get("normalized_question"):
+            info = state.get("normalization") or {}
+            if not info.get("needs_llm"):
+                return state["normalized_question"]
+        det = norm.normalize_query(question)
+        if det.language == "english" or not det.needs_llm:
+            return det.normalized
         try:
             out = self._llm_text(
                 task="routing",
@@ -345,9 +386,9 @@ class ChatWorkflow:
                         "Output ONLY the translation."),
                 user=question,
             )
-            return out or question
+            return out or det.normalized
         except AppError:
-            return lang.expand_roman_urdu(question) if language == "roman_urdu" else question
+            return det.normalized
 
     def _run_documents(self, state: ChatState, question: str) -> dict:
         query = self._doc_query_for(state, question)
@@ -366,14 +407,17 @@ class ChatWorkflow:
     # Nodes: branches
     # ------------------------------------------------------------------
     def node_database(self, state: ChatState) -> dict:
-        return {"db_result": self._run_database(state, state["resolved_question"])}
+        question = state.get("normalized_question") or state["resolved_question"]
+        return {"db_result": self._run_database(state, question)}
 
     def node_document(self, state: ChatState) -> dict:
         res = self._run_documents(state, state["resolved_question"])
         return {"doc_result": res, "doc_query": res.get("query_used", "")}
 
     def node_hybrid(self, state: ChatState) -> dict:
-        db = self._run_database(state, state.get("sub_db_question") or state["resolved_question"])
+        sub_db = state.get("sub_db_question") or state["resolved_question"]
+        db = self._run_database(
+            state, norm.normalize_query(sub_db).normalized)
         doc = self._run_documents(state, state.get("sub_doc_question") or state["resolved_question"])
         return {"db_result": db, "doc_result": doc, "doc_query": doc.get("query_used", "")}
 
@@ -391,6 +435,8 @@ class ChatWorkflow:
     # ------------------------------------------------------------------
     def node_verification(self, state: ChatState) -> dict:
         allowed: set[str] = set(_numbers_in(state["resolved_question"]))
+        allowed |= _numbers_in(state.get("raw_question") or "")
+        allowed |= _numbers_in(state.get("normalized_question") or "")
         notes: list[str] = []
         db = state.get("db_result") or {}
         doc = state.get("doc_result") or {}
@@ -468,7 +514,11 @@ class ChatWorkflow:
             "clearly separated and labelled. Cite document passages with "
             "their [n] markers. Be concise and natural."
         )
-        user = f"Question: {state['resolved_question']}\n\n" + "\n\n".join(facts)
+        user = f"Question: {state['resolved_question']}"
+        normalized_q = state.get("normalized_question") or ""
+        if normalized_q and normalized_q != state["resolved_question"]:
+            user += f"\nNormalized question (English): {normalized_q}"
+        user += "\n\n" + "\n\n".join(facts)
         allowed = set((state.get("verification") or {}).get("allowed_numbers") or [])
 
         draft: str | None = None
@@ -588,6 +638,9 @@ class ChatWorkflow:
             "route": result.get("route") or "clarification",
             "language": result.get("detected_language") or "english",
             "resolved_question": result.get("resolved_question"),
+            "original_question": message,
+            "normalized_question": result.get("normalized_question"),
+            "normalization": result.get("normalization") or {},
             "citations": result.get("citations") or [],
             "data": result.get("data") or [],
             "verification": result.get("verification") or {},

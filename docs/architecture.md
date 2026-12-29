@@ -55,6 +55,30 @@ path runs unchanged. The plan is exposed on the query outcome
 (`planner_llm_calls: 0`, `planner_usable`, `planner_confidence`).
 Tests: `backend/tests/test_semantic_planner.py` (mocked LLM, no quota).
 
+## Multilingual query normalization (P2, 2026-12-29)
+`backend/app/normalization.py` is the single layer applied **before**
+routing, Text-to-SQL and document retrieval, for English, Roman Urdu,
+Urdu script and mixed questions. The original question is always
+preserved (display/audit; the answer language follows the user's
+dominant language) and a canonical English normalized form feeds the
+supervisor's router cues, the P1 planner + schema linking (the engine
+normalizes again internally, so direct `/api/query` calls are covered
+too) and the document-retrieval query. Deterministic first: script
+detection, Unicode/Urdu-digit folding, curated Urdu-script and
+Roman-Urdu transliteration dictionaries with spelling variants,
+abbreviation expansion, synonym canonicalization, fuzzy spelling
+correction against a canonical vocabulary, and number/date
+normalization (number words, lakh/crore, Urdu/Roman-Urdu month names,
+dd/mm/yyyy -> ISO). An LLM translation runs **only** when deterministic
+confidence is low on non-English input (at most one extra call;
+quota-safe). The sensitive-demand gate is checked on the original
+**and** normalized text in both the supervisor and the engine, so
+asking in Urdu/Roman Urdu/mixed script cannot bypass it; a policy
+question about the topic still routes to documents. Chat responses
+carry `original_question`, `normalized_question` and `normalization`
+metadata. Tests: `backend/tests/test_normalization.py` (mocked LLM, no
+quota).
+
 ## Key design rules (spec-mandated)
 - **Dynamic Text-to-SQL is primary** for database questions — no hardcoded
   question→query mapping, no mocks/placeholders, no Oracle 26ai/Select AI.

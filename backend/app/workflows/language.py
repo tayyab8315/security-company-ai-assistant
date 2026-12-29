@@ -1,106 +1,40 @@
-"""Deterministic language detection, follow-up detection/rewriting, and a
-curated Roman Urdu -> English term mapping (spec §8, §9, §4.2).
+"""Follow-up detection/rewriting (spec §9) + language helpers.
 
+Language detection and Roman Urdu / Urdu -> English expansion live in
+the unified normalization layer (app.normalization, P2); this module
+keeps the follow-up logic and thin wrappers for older callers.
 Design rule: the LLM is used for follow-up rewriting ONLY when no
-deterministic rule applies. Language labels: 'urdu' (Urdu script),
-'roman_urdu' (Urdu in Latin letters), 'english'.
+deterministic rule applies.
 """
 from __future__ import annotations
 
 import re
 
-_URDU_SCRIPT = re.compile(r"[؀-ۿݐ-ݿ]")
-
-# Strong Roman-Urdu markers: words that (almost) never occur in English.
-RU_STRONG = {
-    "kitne", "kitna", "kitni", "hai", "hain", "kya", "kaun", "konsa", "konsi",
-    "mein", "mai", "mujhe", "hum", "tum", "aap", "chahiye", "batao", "bataein",
-    "dikhayein", "dikhao", "wala", "wali", "wale", "nahi", "nhi", "aur",
-    "chutti", "chuttian", "salana", "mahina", "mahine", "dinon", "kitnay",
-    "lagay", "huay", "hue", "gaya", "gayi", "raha", "rahe", "rahi", "karna",
-    "krna", "sakta", "sakte", "milti", "milta", "milte", "hoti", "hota",
-    "banday", "mulazim", "mulazmeen", "tankhwah", "tankhwa", "paisay",
-    "alaikum", "assalam", "kese", "kesay", "theek", "shukriya", "meherbani",
-}
-
-# Weak markers: common in Roman Urdu but also plausible English fragments.
-RU_WEAK = {"ka", "ki", "ke", "ko", "se", "ne", "par", "per", "ye", "wo",
-           "is", "us", "in", "un", "tha", "thi", "ab", "jo", "bhi", "toh"}
+from app import normalization as _norm
 
 _TOKEN = re.compile(r"[a-zA-Z']+")
 
 
 def detect_language(text: str) -> str:
-    """'urdu' if Urdu script dominates, 'roman_urdu' on marker evidence,
-    else 'english'. Purely deterministic."""
-    if _URDU_SCRIPT.search(text):
-        return "urdu"
-    tokens = [t.lower() for t in _TOKEN.findall(text)]
-    if not tokens:
-        return "english"
-    strong = sum(1 for t in tokens if t in RU_STRONG)
-    weak = sum(1 for t in tokens if t in RU_WEAK)
-    if strong >= 1 and (strong + weak) >= 2:
-        return "roman_urdu"
-    if strong >= 2:
-        return "roman_urdu"
-    return "english"
+    """Answer language: 'urdu' | 'roman_urdu' | 'english'. Delegates to
+    the unified normalization layer (P2); mixed input answers in its
+    dominant user language."""
+    return _norm.answer_language(text)
 
 
 # ---------------------------------------------------------------------------
-# Roman Urdu -> English query expansion (fixes the Phase 4 retrieval miss:
-# MiniLM does not bridge transliteration, so document retrieval for RU
-# questions runs on an English expansion of the query).
+# Roman Urdu / Urdu -> English expansion. Superseded by the unified
+# normalization layer (app.normalization, P2); these wrappers keep the
+# old API for any remaining callers.
 # ---------------------------------------------------------------------------
-RU_TO_EN: list[tuple[str, str]] = [
-    (r"salana chutti\w*", "annual leave"),
-    (r"chutti\w*", "leave"),
-    (r"bemari ki chutti\w*", "sick leave"),
-    (r"kitne din", "how many days"),
-    (r"kitni|kitne|kitna|kitnay", "how many"),
-    (r"mulaz\w*", "employee"),
-    (r"banday|bande", "employees"),
-    (r"tankhw\w*", "salary"),
-    (r"mahin\w*", "month"),
-    (r"saal\w*", "year"),
-    (r"dinon|din\b", "days"),
-    (r"milti hai|milta hai|milte hain", "entitlement get"),
-    (r"kya hai|kya hain", "what is"),
-    (r"batao|bataein", "tell me"),
-    (r"policy|polisi", "policy"),
-    (r"qawaid|qaida", "rules"),
-    (r"daftar", "office"),
-    (r"nokri|naukri", "job"),
-    (r"chor\w*|chhor\w*", "left leave the company separation"),
-    (r"istifa|isteefa", "resignation"),
-    (r"hisab|hisaab", "final settlement"),
-]
-
-
 def expand_roman_urdu(text: str) -> str:
-    """Map known Roman-Urdu terms to English. If the mapping covers the
-    question's key terms, the result is usable as an English retrieval
-    query; the caller decides (coverage heuristic) whether an LLM
-    translation is still needed."""
-    out = text.lower()
-    for pattern, replacement in RU_TO_EN:
-        out = re.sub(pattern, replacement, out)
-    return re.sub(r"\s+", " ", out).strip(" ?.")
+    return _norm.normalize_query(text).normalized
 
 
 def ru_coverage(text: str) -> float:
-    """Fraction of content tokens covered by the RU->EN mapping or already
-    English. Low coverage -> caller should fall back to LLM translation."""
-    tokens = [t.lower() for t in _TOKEN.findall(text)]
-    if not tokens:
-        return 0.0
-    expanded = expand_roman_urdu(text)
-    changed = expanded != re.sub(r"\s+", " ", text.lower()).strip(" ?.")
-    if not changed:
-        return 0.0
-    leftover_ru = [t for t in _TOKEN.findall(expanded)
-                   if t.lower() in RU_STRONG or t.lower() in RU_WEAK]
-    return 1.0 - (len(leftover_ru) / max(len(tokens), 1))
+    """Deterministic normalization confidence (0..1). Low -> caller may
+    fall back to one LLM translation."""
+    return _norm.normalize_query(text).confidence
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +56,9 @@ _REFERENTIAL = {
 
 def is_followup(text: str) -> bool:
     t = " ".join(text.lower().strip().split())
+    normalized = _norm.normalize_query(text).normalized.lower()
+    if normalized != t and is_followup(normalized):
+        return True
     if any(w in t for w in ("thank", "thanks", "shukriya", "hello", "salam")):
         return False
     if any(t.startswith(s) for s in _FOLLOWUP_STARTERS):

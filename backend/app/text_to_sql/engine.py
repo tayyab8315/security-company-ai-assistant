@@ -30,6 +30,7 @@ from app.core.errors import AppError
 from app.database.models import Role
 from app.execution.service import execute_sql
 from app.llm.gateway import OpenRouterGateway
+from app.normalization import is_sensitive_demand, normalize_query
 from app.schema_catalog.service import Catalog, load_catalog
 from app.semantic_layer.definitions import (
     STATUS_VOCABULARIES,
@@ -325,41 +326,44 @@ class TextToSQLEngine:
         self._completion_tokens = 0
         outcome = QueryOutcome(status="error", question=question)
 
+        # Multilingual normalization (P2): deterministic, zero LLM calls
+        # here (the workflow layer owns the low-confidence LLM fallback).
+        # Planner, schema linking, definitions, examples and the SQL
+        # prompt all consume the normalized English form; the original
+        # question is preserved on the outcome.
+        normalized = normalize_query(question)
+        nq = normalized.normalized
+
         # Sensitive-demand gate (deterministic, before any LLM call): a
         # question asking for credential/token/passport/account-number
-        # VALUES is denied outright for every role. Without this, the
-        # model substitutes innocuous columns and returns data for a
-        # request that must be denied (Phase 7 security second pass).
-        low = question.lower()
-        sensitive_demand = (
-            "passport" in low
-            or "password" in low
-            or "token" in low
-            or "bank account number" in low
-            or "account numbers" in low
-            or "secret key" in low
-            or "api key" in low
-        )
-        if sensitive_demand:
+        # VALUES is denied outright for every role, in any language —
+        # checked on the original AND normalized text so Urdu/Roman
+        # Urdu/mixed phrasing cannot bypass it. Without this, the model
+        # substitutes innocuous columns and returns data for a request
+        # that must be denied (Phase 7 security second pass).
+        if is_sensitive_demand(question, nq):
             outcome.status = "denied"
             outcome.error = (
                 "Credential, token, passport and bank account number "
                 "values are blocked for every role."
             )
             outcome.usage = {"llm_calls": 0, "prompt_tokens": 0,
-                             "completion_tokens": 0}
+                             "completion_tokens": 0,
+                             "normalization_language": normalized.language,
+                             "normalization_confidence":
+                                 normalized.confidence}
             return outcome
 
         # Global semantic planner (P1): deterministic, zero LLM calls.
         # When confident, SQL generation consumes plan + linked schema;
         # when not, the previous linking-only path runs unchanged.
         semantic_plan = plan_query(
-            question, role, self.catalog,
+            nq, role, self.catalog,
             business_user_id=business_user_id,
         )
         outcome.semantic_plan = semantic_plan.to_dict()
 
-        linked = link_schema(question, self.catalog)
+        linked = link_schema(nq, self.catalog)
         if semantic_plan.usable:
             effective_tables = list(semantic_plan.tables)
             for table in linked.tables:
@@ -385,7 +389,7 @@ class TextToSQLEngine:
         # Synthetic-status clarification: the question asks about "status"
         # and every linked table that HAS a status column carries only
         # synthetic placeholder values there.
-        tokens = set(tokenize(question))
+        tokens = set(tokenize(nq))
         if "status" in tokens:
             status_tables = [
                 t for t in effective_tables
@@ -403,7 +407,7 @@ class TextToSQLEngine:
 
         view = self.catalog.filtered_schema(role, effective_tables)
         schema_text = self.catalog.render_schema_text(view)
-        definitions = relevant_definitions(question)
+        definitions = relevant_definitions(nq)
         if semantic_plan.definition_terms:
             for d in relevant_definitions(
                     " ".join(semantic_plan.definition_terms)):
@@ -414,14 +418,14 @@ class TextToSQLEngine:
             for d in relevant_definitions("active guard deployed employee still employed"):
                 if d not in definitions:
                     definitions.append(d)
-        examples = retrieve_examples(question, effective_tables)
+        examples = retrieve_examples(nq, effective_tables)
         sample_values = self._sample_values(view)
 
         correction: str | None = None
         for attempt in range(MAX_CORRECTIONS + 1):
             outcome.attempts = attempt + 1
             messages = self._build_messages(
-                question, role, business_user_id, schema_text, definitions,
+                nq, role, business_user_id, schema_text, definitions,
                 examples, correction, sample_values,
                 semantic_plan_text=(
                     semantic_plan.render_for_prompt()
@@ -517,6 +521,9 @@ class TextToSQLEngine:
             "planner_llm_calls": 0,
             "planner_usable": semantic_plan.usable,
             "planner_confidence": round(semantic_plan.confidence, 3),
+            "normalization_language": normalized.language,
+            "normalization_confidence": normalized.confidence,
+            "normalized_question": nq,
         }
         outcome.model = self._model_used or outcome.model
         return outcome
