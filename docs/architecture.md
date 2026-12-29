@@ -27,7 +27,7 @@ Browser ──HTTPS──> nginx (optional) ──> FastAPI (uvicorn, :8000)
 | Orchestration | `backend/app/workflows/` | LangGraph graph: context → supervisor → db/doc/hybrid/general/clarify → verification → respond → persist |
 | Text-to-SQL | `backend/app/text_to_sql/` | Global semantic schema planner (P1), schema linking, dynamic SQL generation, SQLGlot AST validation, SQL semantic verification (P3), self-correction |
 | Execution | `backend/app/execution/` | Read-only execution + result verification |
-| RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, weighted RRF, semantic cross-encoder + lexical reranker (P5, `docs/reranker.md`), citations |
+| RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, weighted RRF, semantic cross-encoder + lexical reranker (P5, `docs/reranker.md`), claim-level grounding + per-claim citations (P6, `docs/claim_grounding.md`) |
 | LLM gateway | `backend/app/llm/` | Gemini primary, OpenRouter failover on 429/5xx/timeout only (`docs/gemini_provider.md`) |
 | Data | `backend/app/database/` | Business (MariaDB, read-only) + app (PostgreSQL) sessions/models |
 | Security | `backend/app/auth/`, `backend/app/monitoring/` | JWT, RBAC, audit log; see `docs/security.md` |
@@ -148,6 +148,38 @@ one call, quota-safe; a rewrite introducing a sensitive demand is
 rejected). Chat responses carry `context_resolution` audit metadata
 (operations, confidence, topic switch). Tests:
 `backend/tests/test_context_resolver.py` (mocked LLM, no quota).
+
+## Claim-level grounding and citation verification (P6, 2026-12-29)
+`backend/app/rag/grounding.py` runs after response generation for
+document and hybrid answers (LangGraph `grounding` node; also in the
+documents API's `answer_question`). The draft is split into claims
+(sentences/list items/table rows, clauses split for partial support)
+and each claim is verified against the permission-filtered retrieved
+chunks — plus, for hybrid answers, the verified database summary/rows,
+so database facts are never dropped for lacking a document citation.
+Deterministic first: hard gates require every number (with unit),
+date, named entity and quoted phrase to match the supporting evidence
+segment in normalized form (number words, lakh/crore, percent, ISO /
+written / dd/mm/yyyy dates), with segment-level association and a
+contradiction check (a closely matching segment with a different
+number/date or flipped negation rejects the claim even if the value
+occurs elsewhere in the chunk), and synonym/stem-aware lexical
+coverage of the P2-normalized claim (answer language preserved).
+Semantic similarity rescues only borderline claims, reusing a model
+retrieval already loaded (P5 cross-encoder, else cached multilingual
+embedder) and never overriding hard gates; an LLM judge is off by
+default (quota-safe), at most one batched call per answer for
+low-confidence claims only. Unsupported claims are dropped and
+flagged in the answer language; if none survive, the answer becomes
+insufficient-evidence (a verified database summary is never lost).
+Supported claims keep page citations mapped per claim (`[n]` markers
+plus `citation_index`/`claim_indices` on citation objects); wrong
+markers are remapped to the supporting chunk. The extractive fallback
+passes through grounded. Per-claim audit metadata rides in chat
+`verification.claim_grounding` / documents-API `grounding`, with no
+chunk text copied into it. Detail: `docs/claim_grounding.md`. Tests:
+`backend/tests/test_claim_grounding.py` (43, synthetic chunks, mocked
+semantic scorer/judge, no quota).
 
 ## Key design rules (spec-mandated)
 - **Dynamic Text-to-SQL is primary** for database questions — no hardcoded

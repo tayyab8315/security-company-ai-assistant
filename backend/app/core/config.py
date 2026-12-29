@@ -114,6 +114,15 @@ class Settings(BaseSettings):
     reranker_enabled: bool = True
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     reranker_cache_dir: str = "storage/model_cache"
+    # P6 claim-level grounding: verify every document/hybrid answer
+    # claim against the retrieved chunks before it ships. Semantic
+    # rescue reuses models retrieval already loaded (no extra load).
+    # The LLM judge is OFF by default (quota-safe): when enabled it
+    # runs at most once per answer, only for low-confidence claims.
+    claim_grounding_enabled: bool = True
+    claim_grounding_semantic_enabled: bool = True
+    claim_grounding_llm_judge_enabled: bool = False
+    claim_grounding_min_coverage: float = 0.60
     chunk_target_chars: int = 800
     chunk_overlap_chars: int = 100
     spreadsheet_max_rows: int = 20000

@@ -97,6 +97,7 @@ the backend automatically (`postStartCommand`).
 | [`docs/phase7_report.md`](docs/phase7_report.md) | Full Phase 7 methodology, failures, fixes, second pass |
 | [`docs/gemini_provider.md`](docs/gemini_provider.md) | LLM gateway design, provider failover rules |
 | [`docs/reranker.md`](docs/reranker.md) | Local lexical reranker + before/after retrieval evidence |
+| [`docs/claim_grounding.md`](docs/claim_grounding.md) | P6 claim-level grounding and per-claim citation verification |
 | [`docs/schema_inventory.md`](docs/schema_inventory.md) | 101 tables grouped by business module |
 | [`docs/business_metadata_draft.md`](docs/business_metadata_draft.md) | Owner-confirmed rules + inferred definitions awaiting approval |
 | Phase reports | `docs/phase1_database_report.md` … `docs/phase6_report.md` |

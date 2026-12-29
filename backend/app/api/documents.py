@@ -74,6 +74,7 @@ def query_documents(
         "status": result["status"],
         "answer": result["answer"],
         "citations": result["citations"],
+        "grounding": result.get("grounding") or {},
         "retrieved": [
             {"doc_id": c["doc_id"], "title": c["title"], "section": c["section"],
              "page": c["page"], "rrf_score": c["rrf_score"], "dense_score": c["dense_score"]}

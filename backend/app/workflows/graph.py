@@ -13,6 +13,13 @@ Numbers discipline (§4.7): the response node may only use numbers that
 appear in verified evidence (DB rows / document chunks / the question).
 A draft containing an unverified number is regenerated once, then
 replaced by a deterministic summary — never shipped unverified.
+
+Claim grounding (P6): document/hybrid drafts then pass a grounding
+node that splits the answer into claims and verifies each against the
+retrieved chunks (and, for hybrid, the verified database facts, which
+are never dropped for lacking a document citation). Unsupported
+claims are dropped and flagged; supported claims keep page citations
+mapped per claim. See app/rag/grounding.py.
 """
 from __future__ import annotations
 
@@ -29,6 +36,7 @@ from app.core.logging import get_logger
 from app.database.models import Role
 from app import normalization as norm
 from app.llm.gateway import OpenRouterGateway
+from app.rag import grounding
 from app.rag import service as rag_service
 from app.text_to_sql.engine import TextToSQLEngine
 from app.workflows import context_resolver as ctxres
@@ -537,7 +545,8 @@ class ChatWorkflow:
             "facts. Keep figures exactly as given. When facts come from "
             "both the database and documents, present the two parts "
             "clearly separated and labelled. Cite document passages with "
-            "their [n] markers. Be concise and natural."
+            "their [n] markers, at the end of each sentence that uses "
+            "document facts. Be concise and natural."
         )
         user = f"Question: {state['resolved_question']}"
         normalized_q = state.get("normalized_question") or ""
@@ -587,6 +596,72 @@ class ChatWorkflow:
                 "verification": verification}
 
     # ------------------------------------------------------------------
+    # Node: claim-level grounding (P6) — document/hybrid drafts only
+    # ------------------------------------------------------------------
+    def node_grounding(self, state: ChatState) -> dict:
+        route = state.get("route")
+        if route not in ("documents", "hybrid") \
+                or not self.settings.claim_grounding_enabled:
+            return {}
+        draft = state.get("final_answer") or ""
+        if not draft:
+            return {}
+        db = state.get("db_result") or {}
+        doc = state.get("doc_result") or {}
+        chunks = (doc.get("chunks") or []) \
+            if doc.get("status") == "evidence" else []
+        db_evidence: list[str] = []
+        if db.get("status") == "ok":
+            # Verified database facts: summary + rows rendered as
+            # key: value lines, so hybrid DB claims verify against
+            # them and are never dropped for lacking a citation.
+            if db.get("summary"):
+                db_evidence.append(db["summary"])
+            for row in db.get("rows") or []:
+                db_evidence.append(
+                    ", ".join(f"{k}: {v}" for k, v in row.items()))
+            if db.get("columns"):
+                db_evidence.append(
+                    "Columns: " + ", ".join(db["columns"]))
+        if not chunks and not db_evidence:
+            return {}  # deterministic insufficient-evidence answer
+        judge = None
+        if self.settings.claim_grounding_llm_judge_enabled:
+            judge = grounding.make_llm_judge(
+                lambda system, user: self._llm_text(
+                    task="verification", system=system, user=user))
+        result = grounding.verify_answer(
+            draft, chunks,
+            db_evidence=db_evidence or None,
+            # The database sub-question supplies the subject words a
+            # hybrid claim restates ("deployed guards") next to the
+            # result value; numbers still verify against rows only.
+            db_context=norm.normalize_query(
+                state.get("sub_db_question")
+                or state.get("resolved_question") or "").normalized,
+            language=state["detected_language"],
+            insufficient_text=_text("insufficient",
+                                    state["detected_language"]),
+            semantic_scorer=("auto" if self.settings
+                             .claim_grounding_semantic_enabled else None),
+            llm_judge=judge,
+            config=grounding.GroundingConfig(
+                min_coverage=self.settings.claim_grounding_min_coverage),
+        )
+        answer = result.answer
+        citations = result.citations
+        if result.all_unsupported and db.get("status") == "ok" \
+                and db.get("summary"):
+            # Never lose a verified database fact because the draft's
+            # phrasing failed grounding: fall back to the summary.
+            answer = db["summary"]
+            citations = []
+        verification = dict(state.get("verification") or {})
+        verification["claim_grounding"] = result.to_dict()
+        return {"final_answer": answer, "citations": citations,
+                "verification": verification}
+
+    # ------------------------------------------------------------------
     # Node: persist turn into graph state (checkpointed)
     # ------------------------------------------------------------------
     def node_persist(self, state: ChatState) -> dict:
@@ -624,6 +699,7 @@ class ChatWorkflow:
             builder.add_node("clarify", self.node_clarify)
             builder.add_node("verification", self.node_verification)
             builder.add_node("respond", self.node_respond)
+            builder.add_node("grounding", self.node_grounding)
             builder.add_node("persist", self.node_persist)
             builder.add_edge(START, "context")
             builder.add_edge("context", "supervisor")
@@ -637,7 +713,8 @@ class ChatWorkflow:
             for branch in ("database", "document", "hybrid"):
                 builder.add_edge(branch, "verification")
             builder.add_edge("verification", "respond")
-            builder.add_edge("respond", "persist")
+            builder.add_edge("respond", "grounding")
+            builder.add_edge("grounding", "persist")
             builder.add_edge("general", "persist")
             builder.add_edge("clarify", "persist")
             builder.add_edge("persist", END)
@@ -677,6 +754,10 @@ class ChatWorkflow:
             "usage": {
                 "workflow_llm_calls": self._llm_calls,
                 "engine_llm_calls": db_usage.get("llm_calls", 0),
+                "claim_grounding_llm_calls": (
+                    (result.get("verification") or {})
+                    .get("claim_grounding") or {}).get(
+                        "llm_judge_calls", 0),
             },
         }
 

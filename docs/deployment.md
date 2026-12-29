@@ -58,6 +58,6 @@ Storage growth is dominated by uploaded documents + OCR cache and backups;
 monitor `storage/` and prune `backups/` on a retention schedule.
 
 ## Configuration
-Every setting is documented in `.env.example` (53 keys, 1:1 with
+Every setting is documented in `.env.example` (63 keys, 1:1 with
 `backend/app/core/config.py`). Pin `GEMINI_MODEL` explicitly; see
 `known_limitations.md` for the model-reroute caveat.
