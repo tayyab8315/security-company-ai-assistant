@@ -426,3 +426,76 @@ OpenRouter failover HTTP 404), not code assertions. Re-run after quota
 reset (13:00 PKT) to confirm.
 Real-browser E2E still not verifiable in this VM (no browser);
 frontend visual inspection remains pending owner choice.
+
+## 14. P7 evaluation completion readiness (2026-12-29)
+
+State at P7 start (latest row per case): **445/1,018 scored,
+436 pass / 9 fail**; remaining **573** (DB 461, documents 112
+including 3 infra_error) + concurrency. Budget file: 568 LLM calls.
+Repo head verified `f8ec4211` (P6). No final accuracy claim until
+the full run completes.
+
+### Environment rebuild (VM had rolled again)
+
+MariaDB/PostgreSQL/Redis/Qdrant were down; app-DB role missing,
+business-DB read-only user password mismatched, business DB empty.
+Fixed without destructive resets beyond the standard test-DB
+restore: started services (`scripts/start_services.sh`), synced DB
+user passwords to `.env`, `scripts/setup_databases.sh` (migrations
+0001–0005, admin + 44 role-permission rows), restored the test dump
+(101 tables), re-ingested the 8 policy PDFs (121 chunks exact,
+OCR tools `pdftoppm`/`tesseract` present). Backend `/ready` green:
+app_db, business_db (101 tables), redis, qdrant 1.12.5,
+llm_gateway configured (gemini, `gemini-3.5-flash-lite`).
+Eval users are re-created by the runner's `setup_users()`.
+
+### Coverage gap analysis (original 1,018)
+
+- Language: DB 477 EN / 173 Roman Urdu / **0 Urdu script**;
+  documents 112 EN / 8 RU / **0 Urdu script**; routing 1 Urdu-script
+  case; conversations 0 Urdu script. Roman Urdu DB cases cover only
+  simple shapes (count/list/status + 3 semantic).
+- Complexity: reference SQL has **0 multi-join (≥2 JOIN) cases, 0
+  HAVING, 0 negation/anti-join (NOT EXISTS/NOT IN/LEFT JOIN)**;
+  75 single-join, 95 GROUP BY. Follow-ups: 16 scenarios / 58 turns,
+  none in Urdu script.
+
+### P7 additions (labelled separate from the original 1,018)
+
+`backend/tests/eval/cases_p7_additions.jsonl` — 23 cases (25 scored
+units), every expected value produced by executing its reference
+SQL against the test DB on 2026-12-29: 8 Urdu-script DB, 8 complex
+EN (multi-join, negation, HAVING, group-sum), 4 complex Roman
+Urdu, 2 Urdu-script document questions (via chat), 1 Urdu-script
+3-turn follow-up conversation. Runner gained a `p7` category
+dispatching by each case's own category; results land in
+`results/p7.jsonl`, never merged into the original totals.
+`run_p7_failed_rerun.py` re-runs the 9 currently-failed original
+cases after P1–P6 into `results/p7_failed_rerun.jsonl`
+(labelled `p7_after_p1_p6`, originals not overwritten).
+
+### Quota probe and run plan
+
+One minimal Gemini probe at 12:19 PKT: **HTTP 429**, free-tier
+daily limit 500 requests for `gemini-3.5-flash-lite` exhausted;
+reset expected 13:00 PKT. No further probing before reset.
+Exact commands (never `run_daily_loop.sh`):
+
+```bash
+cd ~/workspace/security-assistant/backend
+P="../.venv/bin/python tests/eval/run_eval.py"
+$P --category docs --resume --pace 2
+$P --category p7 --resume --pace 2
+../.venv/bin/python tests/eval/run_p7_failed_rerun.py
+$P --category db --resume --pace 2
+$P --category concurrency
+```
+
+Remaining original cases (~573, ≈580 calls) exceed one 500/day
+quota window together with additions/rerun/concurrency, so expect
+the DB tail to finish in the next quota round; the runner
+checkpoints per case and aborts cleanly after 6 consecutive infra
+errors. Model caveat: remaining cases run on
+`gemini-3.5-flash-lite`; earlier scored cases ran on
+`gemini-2.5-flash` (possibly routed) — totals are reported with
+this caveat, not as strict comparability.

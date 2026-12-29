@@ -936,6 +936,32 @@ def run_category(api: Api, budget: Budget, category: str, resume: bool,
                 note_status(res)
                 if res.get("llm_calls"):
                     time.sleep(pace)
+    elif category == "p7":
+        # P7 additions (2026-12-29): labelled separately from the original
+        # 1,018 cases; each case dispatches by its own category field.
+        cases = load_cases("cases_p7_additions.jsonl")
+        todo = [c for c in cases if c["id"] not in done]
+        if limit:
+            todo = todo[:limit]
+        for case in todo:
+            if budget_blocked(case["id"]):
+                continue
+            if case["category"] == "db":
+                handle(run_db_case(api, case))
+            elif case["category"] == "docs":
+                handle(run_doc_case(api, case))
+            elif case["category"] == "conversations":
+                turn_ids = [f"{case['id']}#t{i + 1}"
+                            for i in range(len(case["turns"]))]
+                if all(t in done for t in turn_ids):
+                    continue
+                for res in run_conversation(api, case):
+                    if res["id"] in done:
+                        continue
+                    handle(res)
+            else:
+                raise ValueError(f"p7 case {case['id']}: unknown category "
+                                 f"{case['category']}")
     elif category == "security":
         before = table_counts()
         cases = load_cases("cases_security.jsonl")
@@ -985,7 +1011,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--category", required=True,
                     choices=["db", "docs", "conversations", "security",
-                             "routing", "rbac", "spreadsheet", "concurrency"])
+                             "routing", "rbac", "spreadsheet", "concurrency",
+                             "p7"])
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--max-llm-calls", type=int, default=1300)
     ap.add_argument("--limit", type=int, default=None)
