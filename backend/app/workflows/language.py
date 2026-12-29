@@ -5,6 +5,10 @@ the unified normalization layer (app.normalization, P2); this module
 keeps the follow-up logic and thin wrappers for older callers.
 Design rule: the LLM is used for follow-up rewriting ONLY when no
 deterministic rule applies.
+
+Superseded by the P4 context resolver
+(app.workflows.context_resolver), which the graph's context node now
+uses; these helpers remain for older callers/tests.
 """
 from __future__ import annotations
 

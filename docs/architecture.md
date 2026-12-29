@@ -117,6 +117,38 @@ instead of returning a wrong answer. Outcomes carry
 `semantic_verification_ok`. Tests:
 `backend/tests/test_semantic_verifier.py` (mocked LLM, no quota).
 
+## Intelligent conversational context resolver (P4, 2026-12-29)
+`backend/app/workflows/context_resolver.py` runs in the LangGraph
+context node, before the supervisor, and resolves follow-ups
+generally (no per-question hardcoding). It tracks per-conversation
+state — subject, document topic, route, intent, active filters by
+dimension (a new value in the same dimension replaces, a new
+dimension adds), named entities (person/site/customer), time period,
+result-set description and the last resolved question as a template
+for entity/filter/period/aggregation swaps — persisted in the
+LangGraph checkpoint (`conversation_state`, isolated per conversation
+and therefore per user; the resolver itself is a pure function with
+no global state, and state is rebuilt by replaying history for
+conversations that predate it). References are recognised in English,
+Roman Urdu and Urdu script ("them / un mein se / wahi / usi site /
+pichla mahina / ان میں سے / وہی / اسی"); elliptical questions
+("How many are available?"), entity replacement ("the same for Guard
+Two"), document follow-ups after hybrid turns, clarification answers
+("I mean the guards — …") and countable-record subjects ("vehicle
+documents" is a database question, not a policy document) resolve
+deterministically with a route hint the supervisor trusts after the
+sensitive-demand gate (checked on raw + resolved + normalized text,
+so a follow-up cannot smuggle a sensitive demand past it). Topic
+switches reset filters/entities instead of carrying stale context.
+Clarification is asked only when truly ambiguous: a referential
+question with no prior context, a vague request with no subject, or
+a pronoun with two equally plausible antecedents. An LLM rewrite is
+used only when deterministic resolution is low-confidence (at most
+one call, quota-safe; a rewrite introducing a sensitive demand is
+rejected). Chat responses carry `context_resolution` audit metadata
+(operations, confidence, topic switch). Tests:
+`backend/tests/test_context_resolver.py` (mocked LLM, no quota).
+
 ## Key design rules (spec-mandated)
 - **Dynamic Text-to-SQL is primary** for database questions — no hardcoded
   question→query mapping, no mocks/placeholders, no Oracle 26ai/Select AI.

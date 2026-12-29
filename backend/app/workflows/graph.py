@@ -31,6 +31,7 @@ from app import normalization as norm
 from app.llm.gateway import OpenRouterGateway
 from app.rag import service as rag_service
 from app.text_to_sql.engine import TextToSQLEngine
+from app.workflows import context_resolver as ctxres
 from app.workflows import language as lang
 from app.workflows.memory import get_checkpointer, thread_id_for
 
@@ -58,6 +59,10 @@ class ChatState(TypedDict, total=False):
     db_result: dict
     doc_result: dict
     history: list[dict]
+    conversation_state: dict  # P4 resolver state (per conversation)
+    context_resolution: dict  # P4 resolution audit metadata
+    route_hint: str
+    clarification_question: str
     context_summary: str
     verification: dict
     retry_count: int
@@ -184,53 +189,36 @@ class ChatWorkflow:
         det = norm.normalize_query(raw)
         language = det.answer_language
         history = state.get("history") or []
-        # Short questions inside a conversation ("How many were rejected?",
-        # "Who has left?") depend on the previous subject even without a
-        # referential pronoun — treat them as follow-ups when history exists.
-        short_question = (
-            bool(history)
-            and len(raw.split()) <= 8
-            and (raw.lower().startswith(
-                    ("how many", "how much", "who ", "which ", "what about",
-                     "kitne", "kitna", "kaun"))
-                 or det.normalized.lower().startswith(
-                     ("how many", "how much", "who ", "which ")))
-        )
-        follow = (lang.is_followup(raw) or short_question) and bool(history)
-        resolved = raw
-        normalized = det
-        if lang.is_followup(raw) and not history:
-            # Referential question with no context: cannot resolve.
-            return {
-                "detected_language": language, "is_follow_up": True,
-                "resolved_question": raw, "route": "clarification",
-                "normalized_question": det.normalized,
-                "normalization": det.to_dict(),
-                "db_result": {}, "doc_result": {}, "final_answer": "",
-                "citations": [], "data": [], "retry_count": 0,
-                "verification": {}, "denial": False,
-            }
-        if follow:
-            rewritten = lang.deterministic_rewrite(raw, history)
-            if rewritten is not None:
-                resolved = rewritten
-            else:
-                try:
-                    hist_text = "\n".join(
-                        f"{m['role']}: {m['text']}" for m in history[-6:]
-                    )
-                    out = self._llm_text(
-                        task="routing",
-                        system=("Rewrite the user's follow-up message into ONE "
-                                "standalone question that keeps the conversation's "
-                                "subject, entities and filters, replacing any "
-                                "filter the user changed. Output ONLY the question."),
-                        user=f"Conversation so far:\n{hist_text}\n\nFollow-up: {raw}",
-                    )
-                    if out:
-                        resolved = out.strip().strip('"')
-                except AppError:
-                    resolved = raw
+
+        # P4: intelligent conversational context resolver. Deterministic
+        # entity/filter/period/result-set resolution over this
+        # conversation's tracked state; the LLM rewrite below is called
+        # ONLY when deterministic resolution is low-confidence.
+        def _rewrite(text: str, hist: list[dict]) -> str:
+            hist_text = "\n".join(
+                f"{m['role']}: {m['text']}" for m in hist)
+            return self._llm_text(
+                task="routing",
+                system=("Rewrite the user's follow-up message into ONE "
+                        "standalone question that keeps the conversation's "
+                        "subject, entities and filters, replacing any "
+                        "filter the user changed. Output ONLY the question."),
+                user=f"Conversation so far:\n{hist_text}\n\nFollow-up: {text}",
+            )
+
+        try:
+            resolution = ctxres.resolve(
+                raw, history,
+                prior_state=state.get("conversation_state") or None,
+                llm_rewrite=_rewrite)
+        except AppError:
+            resolution = ctxres.resolve(
+                raw, history,
+                prior_state=state.get("conversation_state") or None)
+        resolved = resolution.resolved_question
+
+        if resolution.is_follow_up or resolution.clarification_needed \
+                or resolved != raw:
             # Normalized form follows the RESOLVED question; the answer
             # language still follows the user's original message.
             normalized = norm.normalize_query(resolved)
@@ -249,23 +237,33 @@ class ChatWorkflow:
                 normalized = norm.normalize_query(raw, llm_translate=_translate)
             except AppError:
                 normalized = det
+        else:
+            normalized = det
         return {
-            "detected_language": language, "is_follow_up": follow,
+            "detected_language": language,
+            "is_follow_up": resolution.is_follow_up,
             "resolved_question": resolved,
             "normalized_question": normalized.normalized,
             "normalization": normalized.to_dict(),
+            "conversation_state": resolution.state,
+            "context_resolution": resolution.to_dict(),
+            "route_hint": resolution.route_hint or "",
+            "clarification_question":
+                resolution.clarification_question or "",
             "db_result": {}, "doc_result": {}, "final_answer": "",
             "citations": [], "data": [], "retry_count": 0,
-            "verification": {}, "denial": False, "route": "",
-            "sub_db_question": "", "sub_doc_question": "", "doc_query": "",
+            "verification": {}, "denial": False,
+            "route": "clarification" if resolution.clarification_needed
+                     else "",
+            "sub_db_question": resolution.sub_db_question,
+            "sub_doc_question": resolution.sub_doc_question,
+            "doc_query": "",
         }
 
     # ------------------------------------------------------------------
     # Node: supervisor (§4.1)
     # ------------------------------------------------------------------
     def node_supervisor(self, state: ChatState) -> dict:
-        if state.get("route") == "clarification":
-            return {"final_answer": _text("clarification", state["detected_language"])}
         resolved = state["resolved_question"]
         normalized_q = state.get("normalized_question") or resolved
         low = " " + resolved.lower() + " "
@@ -282,6 +280,14 @@ class ChatWorkflow:
             return {"route": "clarification", "denial": True,
                     "final_answer": _text("denial", language)}
 
+        # P4: clarification only when the resolver found the reference
+        # truly unresolvable/ambiguous (checked after the sensitive
+        # gate so a sensitive demand is denied, not clarified).
+        if state.get("route") == "clarification":
+            return {"route": "clarification",
+                    "final_answer": state.get("clarification_question")
+                    or _text("clarification", language)}
+
         tokens = set(re.findall(r"[a-z']+", low + nlow))
         if (tokens & _GREETING
                 or any(c in low or c in nlow for c in _CAPABILITY)) \
@@ -292,6 +298,25 @@ class ChatWorkflow:
         if any(w in low + nlow for w in ("spreadsheet", "excel", "csv")) and \
                 any(w in low + nlow for w in ("upload", "file", "analy", "calculate")):
             return {"route": "spreadsheet"}
+
+        # P4 route hint: hybrid split, document follow-up/topic switch,
+        # database follow-up, countable-record subjects ("vehicle
+        # documents"). Trusted at deterministic confidence; explicit
+        # document references still win over a database hint below.
+        hint = state.get("route_hint") or ""
+        hint_conf = (state.get("context_resolution") or {}).get(
+            "confidence", 0)
+        if hint == "hybrid" and hint_conf >= 0.7:
+            return {"route": "hybrid",
+                    "sub_db_question": state.get("sub_db_question")
+                    or resolved,
+                    "sub_doc_question": state.get("sub_doc_question")
+                    or resolved}
+        if hint == "documents" and hint_conf >= 0.7:
+            return {"route": "documents"}
+        if hint == "database" and hint_conf >= 0.7 \
+                and not _DOC_REFERENCE.search(low + nlow):
+            return {"route": "database"}
 
         # Score on the resolved question AND its normalized English form
         # (P2: Urdu/Roman-Urdu/mixed text hides English router cues).
@@ -578,6 +603,10 @@ class ChatWorkflow:
         return {
             "history": history[-16:],
             "context_summary": "; ".join(summary_bits),
+            "conversation_state": ctxres.finalize_state(
+                state.get("conversation_state") or {},
+                route=state.get("route"),
+                db_result=db, doc_result=doc),
         }
 
     # ------------------------------------------------------------------
@@ -641,6 +670,7 @@ class ChatWorkflow:
             "original_question": message,
             "normalized_question": result.get("normalized_question"),
             "normalization": result.get("normalization") or {},
+            "context_resolution": result.get("context_resolution") or {},
             "citations": result.get("citations") or [],
             "data": result.get("data") or [],
             "verification": result.get("verification") or {},
