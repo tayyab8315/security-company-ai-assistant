@@ -1,6 +1,9 @@
 """Text-to-SQL engine (spec §5.13 end-to-end workflow).
 
-Pipeline: schema linking (deterministic) -> verified examples + semantic
+Pipeline: global semantic schema planner (deterministic, P1: concepts,
+join path, filters, aggregation intent over the full permission-filtered
+catalog; zero LLM calls) + schema linking (deterministic; the fallback
+path when the planner is not confident) -> verified examples + semantic
 definitions retrieval -> ONE structured LLM call producing a Pydantic
 query plan + MariaDB SQL -> SQLGlot validation (fail closed) -> guard
 row-scope check -> read-only execution -> deterministic result
@@ -36,15 +39,16 @@ from app.semantic_layer.definitions import (
 from app.semantic_layer.examples import retrieve_examples
 from app.text_to_sql.linking import link_schema, tokenize
 from app.text_to_sql.plan import PlanAndSQL, QueryPlan
+from app.text_to_sql.planner import OWN_ROW_TABLES, plan_query
 from app.text_to_sql.validator import validate_sql
 
 MAX_CORRECTIONS = 2
 FALLBACK_MODEL = "google/gemma-4-31b-it:free"
 REFERENCE_DATE = "2026-11-30"
 
-# Tables whose rows belong to an individual employee: a guard may only
-# ever see their own rows in these (enforced on the validated AST).
-OWN_ROW_TABLES = {"attendance_records", "leave_requests", "leave_balances", "shift_assignments"}
+# OWN_ROW_TABLES (guard row-scoping) is defined in planner.py, which
+# also emits the own-row filter into the semantic plan; enforcement
+# here on the validated AST remains the hard guarantee.
 
 
 @dataclass
@@ -52,6 +56,7 @@ class QueryOutcome:
     status: str  # ok | clarification | denied | error
     question: str
     plan: dict | None = None
+    semantic_plan: dict | None = None
     sql: str | None = None
     rows: list[dict] = field(default_factory=list)
     columns: list[str] = field(default_factory=list)
@@ -165,6 +170,7 @@ class TextToSQLEngine:
         examples: list[dict],
         correction: str | None = None,
         sample_values: str = "",
+        semantic_plan_text: str = "",
     ) -> list[dict]:
         defs = "\n".join(
             f"- [{d['provenance']}] {d['term']}: {d['definition']} (SQL: {d['sql_hint']})"
@@ -213,6 +219,17 @@ class TextToSQLEngine:
             "materially ambiguous, set needs_clarification=true with a short "
             "clarification question and an empty sql string."
         )
+        if semantic_plan_text:
+            system += (
+                " A deterministic SEMANTIC PLAN is provided below: it was "
+                "built from the confirmed business definitions over the "
+                "full permission-filtered catalog. Follow its tables, "
+                "join path, required filters, aggregation and group-by "
+                "exactly — never drop a required filter or an anti-join, "
+                "and use supplementary schema tables only if the plan is "
+                "genuinely insufficient for a named entity in the "
+                "question."
+            )
         from app.core.admin_config import get_overrides
         _extra = get_overrides().get("prompt_sql_extra", "").strip()
         if _extra:
@@ -221,7 +238,9 @@ class TextToSQLEngine:
             f"Reference date (today): {REFERENCE_DATE}.\n\n"
             f"SCHEMA (permission-filtered, relevant tables only):\n{schema_text}\n\n"
             f"BUSINESS DEFINITIONS:\n{defs}\n\n"
-            f"STATUS VOCABULARIES:\n" + ("\n".join(vocabs) or "- (none)") + "\n\n"
+            + (f"SEMANTIC PLAN (deterministic, follow exactly):\n"
+               f"{semantic_plan_text}\n\n" if semantic_plan_text else "")
+            + f"STATUS VOCABULARIES:\n" + ("\n".join(vocabs) or "- (none)") + "\n\n"
             f"VERIFIED EXAMPLES:\n{ex_text}\n\n"
             f"REPRESENTATIVE VALUES (actual data):\n{sample_values or '- (none)'}\n"
             f"{scope}\n\nQUESTION: {question}"
@@ -331,15 +350,33 @@ class TextToSQLEngine:
                              "completion_tokens": 0}
             return outcome
 
+        # Global semantic planner (P1): deterministic, zero LLM calls.
+        # When confident, SQL generation consumes plan + linked schema;
+        # when not, the previous linking-only path runs unchanged.
+        semantic_plan = plan_query(
+            question, role, self.catalog,
+            business_user_id=business_user_id,
+        )
+        outcome.semantic_plan = semantic_plan.to_dict()
+
         linked = link_schema(question, self.catalog)
-        if not linked.tables:
+        if semantic_plan.usable:
+            effective_tables = list(semantic_plan.tables)
+            for table in linked.tables:
+                if table not in effective_tables and len(effective_tables) < 8 \
+                        and check_table_access(role, table).allowed:
+                    effective_tables.append(table)
+        else:
+            effective_tables = list(linked.tables)
+        if not effective_tables:
             outcome.status = "clarification"
             outcome.error = "Could not identify any relevant table for this question."
             return outcome
 
-        # Role gate on the linked schema (deterministic, before any LLM call):
-        # if every strongly-linked table is outside the role's group, deny.
-        accessible = [t for t in linked.tables if check_table_access(role, t).allowed]
+        # Role gate on the effective schema (deterministic, before any
+        # LLM call): if every table is outside the role's group, deny.
+        accessible = [t for t in effective_tables
+                      if check_table_access(role, t).allowed]
         if not accessible:
             outcome.status = "denied"
             outcome.error = f"Role {role.value} may not access the data this question needs."
@@ -351,7 +388,7 @@ class TextToSQLEngine:
         tokens = set(tokenize(question))
         if "status" in tokens:
             status_tables = [
-                t for t in linked.tables
+                t for t in effective_tables
                 if self.catalog.table(t) and self.catalog.table(t).has_column("status")  # type: ignore[union-attr]
             ]
             synthetic = {c.split(".")[0] for c in SYNTHETIC_STATUS_COLUMNS}
@@ -364,15 +401,20 @@ class TextToSQLEngine:
                 )
                 return outcome
 
-        view = self.catalog.filtered_schema(role, linked.tables)
+        view = self.catalog.filtered_schema(role, effective_tables)
         schema_text = self.catalog.render_schema_text(view)
         definitions = relevant_definitions(question)
+        if semantic_plan.definition_terms:
+            for d in relevant_definitions(
+                    " ".join(semantic_plan.definition_terms)):
+                if d not in definitions:
+                    definitions.append(d)
         # Always include the core confirmed definitions when people data is linked.
-        if "users" in linked.tables:
+        if "users" in effective_tables:
             for d in relevant_definitions("active guard deployed employee still employed"):
                 if d not in definitions:
                     definitions.append(d)
-        examples = retrieve_examples(question, linked.tables)
+        examples = retrieve_examples(question, effective_tables)
         sample_values = self._sample_values(view)
 
         correction: str | None = None
@@ -381,6 +423,10 @@ class TextToSQLEngine:
             messages = self._build_messages(
                 question, role, business_user_id, schema_text, definitions,
                 examples, correction, sample_values,
+                semantic_plan_text=(
+                    semantic_plan.render_for_prompt()
+                    if semantic_plan.usable else ""
+                ),
             )
             try:
                 generated = self._generate(messages)
@@ -397,6 +443,7 @@ class TextToSQLEngine:
 
             plan = generated.plan
             outcome.plan = plan.model_dump()
+            outcome.plan["semantic_plan"] = outcome.semantic_plan
             outcome.model = self._model_used
             if plan.needs_clarification:
                 outcome.status = "clarification"
@@ -467,6 +514,9 @@ class TextToSQLEngine:
             "llm_calls": self._llm_calls,
             "prompt_tokens": self._prompt_tokens,
             "completion_tokens": self._completion_tokens,
+            "planner_llm_calls": 0,
+            "planner_usable": semantic_plan.usable,
+            "planner_confidence": round(semantic_plan.confidence, 3),
         }
         outcome.model = self._model_used or outcome.model
         return outcome

@@ -25,13 +25,35 @@ Browser ──HTTPS──> nginx (optional) ──> FastAPI (uvicorn, :8000)
 |---|---|---|
 | API routes | `backend/app/api/`, `backend/app/auth/` | Chat, query, documents, analysis, admin, exports, auth |
 | Orchestration | `backend/app/workflows/` | LangGraph graph: context → supervisor → db/doc/hybrid/general/clarify → verification → respond → persist |
-| Text-to-SQL | `backend/app/text_to_sql/` | Schema linking, planning, dynamic SQL generation, SQLGlot AST validation, self-correction |
+| Text-to-SQL | `backend/app/text_to_sql/` | Global semantic schema planner (P1), schema linking, dynamic SQL generation, SQLGlot AST validation, self-correction |
 | Execution | `backend/app/execution/` | Read-only execution + result verification |
 | RAG | `backend/app/rag/`, `backend/app/ingestion/` | OCR ingestion, chunking, hybrid dense+sparse retrieval, RRF, lexical reranker (`docs/reranker.md`), citations |
 | LLM gateway | `backend/app/llm/` | Gemini primary, OpenRouter failover on 429/5xx/timeout only (`docs/gemini_provider.md`) |
 | Data | `backend/app/database/` | Business (MariaDB, read-only) + app (PostgreSQL) sessions/models |
 | Security | `backend/app/auth/`, `backend/app/monitoring/` | JWT, RBAC, audit log; see `docs/security.md` |
 | Frontend | `frontend/src/` | React 19 + TypeScript + Vite; hand-written CSS (Tailwind/shadcn deviation — see `known_limitations.md`) |
+
+## Global semantic schema planner (P1, 2026-12-29)
+`backend/app/text_to_sql/planner.py` runs before SQL generation, with
+**zero extra LLM calls**. It reasons over the full permission-filtered
+catalog (every table the caller's role may access; hard-denied/sensitive
+columns never referenced) plus the semantic layer's business concepts
+(active guard = `role_id = 3 AND users.status = 1`, deployed, unassigned
+shift as an anti-join, the numeric status rule 1/0, `employment_status`
+as stage only, never overriding `users.status`) and produces a
+structured plan: primary table, join path through the FK graph
+(semantically scored — hierarchy bridges preferred over attendance/
+access-list/incident bridges and person-reference FKs), required
+filters, aggregation/group-by intent (including distinct-people counts
+and header-total grain warnings), output hints and a confidence score.
+The single existing LLM call then consumes plan + linked schema. When
+the planner is not confident (no candidate table, a required table
+outside the role's access, unresolved negation, >8 tables) it returns
+`usable=False` with a fallback reason and the previous linking-only
+path runs unchanged. The plan is exposed on the query outcome
+(`semantic_plan`, also inside `plan`) and in `usage`
+(`planner_llm_calls: 0`, `planner_usable`, `planner_confidence`).
+Tests: `backend/tests/test_semantic_planner.py` (mocked LLM, no quota).
 
 ## Key design rules (spec-mandated)
 - **Dynamic Text-to-SQL is primary** for database questions — no hardcoded
