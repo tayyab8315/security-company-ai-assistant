@@ -1,0 +1,14 @@
+[p7-rerun] current failures: {'db': ['db_leave_approval_policies_list_ru', 'db_leave_approval_steps_fkgroup_users'], 'docs': ['doc_1_07'], 'conversations': ['conv_deployment#t4', 'conv_ru#t3', 'conv_hybrid#t1', 'conv_clarify#t2', 'conv_filter_replace#t2', 'conv_fleet#t3']}
+[p7-rerun] /ready -> 200
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[p7-rerun] budget used=800
+[p7-rerun] db_leave_approval_policies_list_ru: pass (llm_total=801) 
+[p7-rerun] db_leave_approval_steps_fkgroup_users: fail (llm_total=803) expected=[['System Admin', 10]] got=[{'approver_user_id': 1, 'step_count': 10}]
+[p7-rerun] doc_1_07: fail (llm_total=804) answered=False doc_hit=False fact_hit=False status=insufficient_evidence
+[p7-rerun] conv_deployment#t4: fail (llm_total=815) fact not in answer: ['one month', '1 month']
+[p7-rerun] conv_ru#t3: pass (llm_total=822) 
+[p7-rerun] conv_hybrid#t1: pass (llm_total=826) 
+[p7-rerun] conv_clarify#t2: pass (llm_total=829) 
+[p7-rerun] conv_filter_replace#t2: fail (llm_total=837) scalar 5 not found
+[p7-rerun] conv_fleet#t3: pass (llm_total=846) 
+[p7-rerun] DONE llm_total=846

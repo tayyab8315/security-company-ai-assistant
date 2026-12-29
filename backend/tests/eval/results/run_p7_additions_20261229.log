@@ -1,0 +1,29 @@
+[setup] /ready -> 200 {'status': 'ready', 'checks': {'app_db': {'status': 'up'}, 'business_db': {'status': 'up', 'version': '10.11.14-MariaDB-
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[setup] LLM budget: used=749 max=1300
+[p7] p7_ur_headcount: fail (llm_total=751) expected=[[6]] got=[{'employees': 7}]
+[p7] p7_ur_left: pass (llm_total=752) 
+[p7] p7_ur_deployed: pass (llm_total=754) 
+[p7] p7_ur_sites: pass (llm_total=755) 
+[p7] p7_ur_leave_balance_guardone: fail (llm_total=756) engine status=clarification
+[p7] p7_ur_sites_per_customer: pass (llm_total=757) 
+[p7] p7_ur_attendance_oct: fail (llm_total=760) engine status=error
+[p7] p7_ur_fieldops: fail (llm_total=762) expected=[[3]] got=[{'employees': 4}]
+[p7] p7_cx_multijoin_deployed: pass (llm_total=763) 
+[p7] p7_cx_negation_no_leave: pass (llm_total=765) 
+[p7] p7_cx_negation_site_no_deployed: fail (llm_total=766) expected=[['Green Park Lobby']] got=[{'name': 'Acme Tower Gate A'}]
+[p7] p7_cx_having_leave_type: fail (llm_total=769) engine status=error
+[p7] p7_cx_having_attendance: fail (llm_total=772) engine status=error
+[p7] p7_cx_group_sum_leave2026: fail (llm_total=774) expected=[['Annual leave', 56.0], ['Sick leave', 38.0], ['Unpaid leave', 0.0]] got=[{'code': 'annual
+[p7] p7_cx_customer_sites_shifts: pass (llm_total=776) 
+[p7] p7_cx_dept_having: fail (llm_total=779) engine status=clarification
+[p7] p7_ru_group_leave_type: fail (llm_total=781) expected=[['Annual leave', 2], ['Sick leave', 1], ['Unpaid leave', 1]] got=[{'code': 'annual', 'requ
+[p7] p7_ru_negation_no_leave: fail (llm_total=784) engine status=error
+[p7] p7_ru_multijoin_deployed: pass (llm_total=785) 
+[p7] p7_ru_having_leave_type: fail (llm_total=788) engine status=error
+[p7] p7_ur_doc_gratuity: fail (llm_total=790) answered=True doc_hit=False fact_hit=False status=None
+[p7] p7_ur_doc_separation: fail (llm_total=792) answered=True doc_hit=False fact_hit=False status=None
+[p7] p7_conv_ur#t1: fail (llm_total=796) scalar 6 not found
+[p7] p7_conv_ur#t2: pass (llm_total=798) 
+[p7] p7_conv_ur#t3: fail (llm_total=800) missing value Guard One
+[p7] summary: {'pass': 9, 'fail': 16, 'infra_error': 0, 'skipped_budget': 0} llm_calls_total=800

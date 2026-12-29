@@ -1,0 +1,4 @@
+[setup] /ready -> 200 {'status': 'ready', 'checks': {'app_db': {'status': 'up'}, 'business_db': {'status': 'up', 'version': '10.11.14-MariaDB-
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[setup] LLM budget: used=846 max=1300
+[concurrency] all_pass=False isolation_ok=True llm_calls=80

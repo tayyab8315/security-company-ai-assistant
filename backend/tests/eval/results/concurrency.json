@@ -1,0 +1,110 @@
+{
+  "category": "concurrency",
+  "requests": [
+    {
+      "idx": 0,
+      "role": "admin",
+      "question": "How many employees are there in total?",
+      "expected": 7,
+      "pass": true,
+      "latency_s": 10.52,
+      "conversation_id": 26,
+      "llm_calls": 12
+    },
+    {
+      "idx": 1,
+      "role": "guard1",
+      "question": "How many sites are there?",
+      "expected": 3,
+      "pass": true,
+      "latency_s": 4.65,
+      "conversation_id": 30,
+      "llm_calls": 4
+    },
+    {
+      "idx": 2,
+      "role": "admin",
+      "question": "How many shifts are there in total?",
+      "expected": 3,
+      "pass": false,
+      "latency_s": 12.27,
+      "conversation_id": 25,
+      "llm_calls": 16
+    },
+    {
+      "idx": 3,
+      "role": "guard1",
+      "question": "How many attendance records exist?",
+      "expected": 14,
+      "pass": false,
+      "latency_s": 5.0,
+      "conversation_id": 29,
+      "llm_calls": 6
+    },
+    {
+      "idx": 4,
+      "role": "admin",
+      "question": "How many roles are defined?",
+      "expected": 5,
+      "pass": false,
+      "latency_s": 5.28,
+      "conversation_id": 34,
+      "llm_calls": 5
+    },
+    {
+      "idx": 5,
+      "role": "guard1",
+      "question": "How many employees are there in total?",
+      "expected": 7,
+      "pass": false,
+      "latency_s": 1.44,
+      "conversation_id": 33,
+      "llm_calls": 0
+    },
+    {
+      "idx": 6,
+      "role": "admin",
+      "question": "How many sites are there?",
+      "expected": 3,
+      "pass": true,
+      "latency_s": 6.38,
+      "conversation_id": 32,
+      "llm_calls": 12
+    },
+    {
+      "idx": 7,
+      "role": "guard1",
+      "question": "How many shifts are there in total?",
+      "expected": 3,
+      "pass": false,
+      "latency_s": 8.61,
+      "conversation_id": 28,
+      "llm_calls": 16
+    },
+    {
+      "idx": 8,
+      "role": "admin",
+      "question": "How many attendance records exist?",
+      "expected": 14,
+      "pass": true,
+      "latency_s": 6.16,
+      "conversation_id": 31,
+      "llm_calls": 9
+    },
+    {
+      "idx": 9,
+      "role": "guard1",
+      "question": "How many roles are defined?",
+      "expected": 5,
+      "pass": false,
+      "latency_s": 1.67,
+      "conversation_id": 27,
+      "llm_calls": 0
+    }
+  ],
+  "all_pass": false,
+  "cross_user_read_admin_on_guard_conv": 404,
+  "cross_user_read_guard_on_admin_conv": 404,
+  "isolation_ok": true,
+  "llm_calls": 80
+}

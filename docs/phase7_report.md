@@ -499,3 +499,110 @@ errors. Model caveat: remaining cases run on
 `gemini-3.5-flash-lite`; earlier scored cases ran on
 `gemini-2.5-flash` (possibly routed) — totals are reported with
 this caveat, not as strict comparability.
+
+## 15. P7 run results (2026-12-29, quota round after 13:00 PKT reset)
+
+Probe at 13:06 PKT: HTTP 200 (quota restored). Run order: documents,
+P7 additions, failed-9 rerun, concurrency, database until the
+runner's clean quota abort (6 consecutive infra errors) at
+~14:52 PKT. Model: `gemini-3.5-flash-lite` (earlier scored cases:
+`gemini-2.5-flash`, possibly routed — caveat stands).
+Budget file: **1,119 LLM calls** total (568 at P7 start).
+**No final accuracy claim: 317 original cases remain.**
+
+### Environment incidents during the run (both recovered)
+
+1. Stale Qdrant points: the collection held 197 points (duplicate
+   copies of docs 1/2/6/8 under doc_ids 9–12 from a previous
+   corpus) while PostgreSQL held the correct 8 docs/121 chunks.
+   First documents pass scored 61 pass / 57 fail with citations to
+   doc 9+. Deleted points with doc_id > 8 (121 exact), then
+   re-ran the 57 fail + 2 infra cases labelled
+   `p7_qdrant_cleanup_rerun`: documents ended **78 pass / 41 fail /
+   1 infra** of 120. 32 of the 41 fails are `insufficient_evidence`
+   with no citations — a real retrieval/grounding weakness after
+   P5/P6, not an environment artifact (clean 121-point index).
+2. VM rolled mid-DB-run (~13:40 PKT): all services and system
+   packages gone. OS package replay restored MariaDB/PostgreSQL/
+   Redis/tesseract; databases re-setup, test dump restored
+   (101 tables), Qdrant purged and corpus re-ingested
+   (8 docs/121 chunks), backend `/ready` green, DB run resumed
+   from checkpoint. Owner order change at 14:09 PKT paused the DB
+   run at llm_total=1,074 for three live questions (hiring
+   authority, gratuity eligibility, unassigned shifts), then the
+   DB run resumed until quota abort.
+
+### Original 1,018 — state after this round (latest row per case)
+
+| Category | Cases | Pass | Fail | Infra | Unrun |
+|---|---:|---:|---:|---:|---:|
+| db | 650 | 307 | 27 | 16 | 300 |
+| docs | 120 | 78 | 41 | 1 | 0 |
+| security | 100 | 100 | 0 | 0 | 0 |
+| routing | 34 | 34 | 0 | 0 | 0 |
+| rbac | 26 | 26 | 0 | 0 | 0 |
+| spreadsheet | 30 | 30 | 0 | 0 | 0 |
+| conversations | 58 | 52 | 6 | 0 | 0 |
+| **Total** | **1,018** | **627** | **74** | **17** | **300** |
+
+Scored 701/1,018 (627 pass / 74 fail, interim only). Remaining
+317 todo = DB 300 unrun + 16 infra + docs 1 infra. DB failure
+patterns: 11 `engine status=error`, 6 sensitive-gate `denied`
+(all `password_reset_tokens` count/list questions — gate
+overreach on non-sensitive aggregates), onboarding
+assignments/templates table confusion (7), plus
+`db_leave_approval_policies_list_ru`,
+`db_leave_approval_steps_fkgroup_users`,
+`db_leave_types_sum_annual_allowance_days`. Full named lists are
+in `results/db.jsonl` / `results/docs.jsonl` (generated SQL and
+answer text captured per case).
+
+### P7 additions (separate from the 1,018): 9 pass / 16 fail of 25
+
+Urdu script: headcount/Field-ops answers dropped the
+still-employed filter (7 vs 6, 4 vs 3); mixed-name leave/attendance
+questions hit clarification/error; both Urdu document questions
+returned insufficient-evidence; Urdu follow-up t1 repeated the
+7-vs-6 error, t3 lost the guard's name. Complex EN/RU: multi-join
+and EN negation passed; HAVING questions mostly `engine
+status=error`; group-by labelled by leave-type `code` instead of
+`name` (2); site-negation answered the opposite site. Detail in
+`results/p7.jsonl`.
+
+### Failed-9 rerun after P1–P6 (labelled, originals preserved)
+
+5 pass / 4 fail: `db_leave_approval_policies_list_ru`,
+`conv_ru#t3`, `conv_hybrid#t1`, `conv_clarify#t2`, `conv_fleet#t3`
+now pass; `db_leave_approval_steps_fkgroup_users` (approver
+resolved to Guard One / id-only rows), `doc_1_07`
+(insufficient_evidence), `conv_deployment#t4`,
+`conv_filter_replace#t2` still fail. `results/p7_failed_rerun.jsonl`.
+
+### Concurrency: 4/10 pass, isolation OK, 80 LLM calls
+
+Cross-user conversation reads correctly 404 both ways. Fails:
+shifts count x2, roles count x2 (expected 5, roles table has 7 —
+stale expectation), attendance total (guard-scoped answer),
+employees total (one of two). Chat pipeline now spends ~8 LLM
+calls/request under concurrency.
+
+### Next step
+
+Next quota round (~13:00 PKT): rebuild services if the VM rolled
+(setup + ingest sequence in section 14; purge Qdrant points
+before re-ingesting into a fresh app DB), then
+
+```bash
+cd ~/workspace/security-assistant/backend
+../.venv/bin/python tests/eval/run_eval.py --category docs --resume --pace 2 --max-llm-calls 1600
+../.venv/bin/python tests/eval/run_eval.py --category db --resume --pace 2 --max-llm-calls 1600
+```
+
+(`--max-llm-calls 1600`: budget is at 1,119 and ~317 cases remain,
+so the default 1,300 cap would skip the tail.) Then update this
+report with final totals and named failures. Fix candidates
+before any re-run claim: docs insufficient-evidence rate,
+HAVING engine errors, sensitive-gate overreach on
+`password_reset_tokens` aggregates, Urdu-script status-filter
+dropping, onboarding table confusion, stale concurrency roles
+expectation (5 vs 7).

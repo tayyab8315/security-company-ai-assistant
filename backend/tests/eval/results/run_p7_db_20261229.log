@@ -1,0 +1,173 @@
+[setup] /ready -> 200 {'status': 'ready', 'checks': {'app_db': {'status': 'up'}, 'business_db': {'status': 'up', 'version': '10.11.14-MariaDB-
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[setup] LLM budget: used=926 max=1300
+[db] db_leave_types_status_active_ru: pass (llm_total=927) 
+[db] db_leave_types_list: pass (llm_total=928) 
+[db] db_leave_types_list_ru: pass (llm_total=929) 
+[db] db_leave_types_sum_annual_allowance_days: fail (llm_total=931) expected=[[24]] got=[{'total_annual_allowance_days': 14}]
+[db] db_lucid_chunks_count_a: pass (llm_total=932) 
+[db] db_lucid_chunks_count_ru: pass (llm_total=933) 
+[db] db_lucid_chunks_group_doc_id: pass (llm_total=934) 
+[db] db_lucid_chunks_count_b: pass (llm_total=935) 
+[db] db_lucid_chunks_fkgroup_lucid_documents: pass (llm_total=936) 
+[db] db_lucid_chunks_distinct_doc_id: pass (llm_total=937) 
+[db] db_lucid_documents_count_a: pass (llm_total=938) 
+[db] db_lucid_documents_list: pass (llm_total=939) 
+[db] db_lucid_documents_list_ru: pass (llm_total=940) 
+[db] db_lucid_documents_count_ru: pass (llm_total=941) 
+[db] db_lucid_documents_group_id: pass (llm_total=942) 
+[db] db_lucid_documents_count_b: pass (llm_total=943) 
+[db] db_notification_outbox_count_a: pass (llm_total=944) 
+[db] db_notification_outbox_status_0: pass (llm_total=945) 
+[db] db_notification_outbox_status_ru: pass (llm_total=946) 
+[db] db_notification_outbox_group_status: pass (llm_total=947) 
+[db] db_notification_outbox_list: pass (llm_total=948) 
+[db] db_notification_outbox_list_ru: pass (llm_total=949) 
+[db] db_onboarding_assignment_tasks_count_a: pass (llm_total=950) 
+[db] db_onboarding_assignment_tasks_status_0: pass (llm_total=951) 
+[db] db_onboarding_assignment_tasks_status_1: pass (llm_total=952) 
+[db] db_onboarding_assignment_tasks_status_ru: pass (llm_total=953) 
+[db] db_onboarding_assignment_tasks_group_status: pass (llm_total=954) 
+[db] db_onboarding_assignment_tasks_list: pass (llm_total=955) 
+[setup] /ready -> 200 {'status': 'ready', 'checks': {'app_db': {'status': 'up'}, 'business_db': {'status': 'up', 'version': '10.11.14-MariaDB-
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[setup] LLM budget: used=955 max=1300
+[db] db_onboarding_assignments_count_a: fail (llm_total=957) expected=[[3]] got=[{'total_onboarding_assignments': 11}]
+[db] db_onboarding_assignments_status_0: pass (llm_total=959) 
+[db] db_onboarding_assignments_status_1: fail (llm_total=962) engine status=error
+[db] db_onboarding_assignments_status_ru: fail (llm_total=964) expected=[[1]] got=[{'completed_onboarding_assignments': 4}]
+[db] db_onboarding_assignments_group_status: fail (llm_total=966) expected=[['completed', 1], ['in_progress', 1], ['pending', 1]] got=[{'status': 'done', 'count': 6},
+[db] db_onboarding_assignments_count_ru: fail (llm_total=967) expected=[[3]] got=[{'total_onboarding_assignment_tasks': 11}]
+[db] db_onboarding_template_tasks_count_a: pass (llm_total=968) 
+[db] db_onboarding_template_tasks_list: pass (llm_total=969) 
+[db] db_onboarding_template_tasks_list_ru: pass (llm_total=970) 
+[db] db_onboarding_template_tasks_count_ru: pass (llm_total=971) 
+[db] db_onboarding_template_tasks_group_title: pass (llm_total=972) 
+[db] db_onboarding_template_tasks_count_b: pass (llm_total=973) 
+[db] db_onboarding_templates_count_a: fail (llm_total=976) expected=[[2]] got=[{'total_tasks': 7}]
+[db] db_onboarding_templates_status_active: fail (llm_total=979) engine status=error
+[db] db_onboarding_templates_status_active_ru: fail (llm_total=982) engine status=error
+[db] db_onboarding_templates_list: pass (llm_total=984) 
+[db] db_onboarding_templates_list_ru: pass (llm_total=986) 
+[db] db_onboarding_templates_count_ru: fail (llm_total=989) engine status=error
+[db] db_password_reset_tokens_count_a: fail (llm_total=989) engine status=denied
+[db] db_password_reset_tokens_count_ru: fail (llm_total=989) engine status=denied
+[db] db_password_reset_tokens_count_b: fail (llm_total=989) engine status=denied
+[db] db_password_reset_tokens_fkgroup_users: fail (llm_total=989) engine status=denied
+[db] db_password_reset_tokens_date_expires_at: fail (llm_total=989) engine status=denied
+[db] db_password_reset_tokens_fk_users: fail (llm_total=989) engine status=denied
+[db] db_patrol_assignments_count_a: pass (llm_total=990) 
+[db] db_patrol_assignments_status_active: pass (llm_total=991) 
+[db] db_patrol_assignments_status_active_ru: pass (llm_total=992) 
+[db] db_patrol_assignments_count_ru: pass (llm_total=993) 
+[db] db_patrol_assignments_count_b: pass (llm_total=994) 
+[db] db_patrol_assignments_fkgroup_patrol_sequences: pass (llm_total=995) 
+[db] db_patrol_checkpoints_count_a: pass (llm_total=996) 
+[db] db_patrol_checkpoints_status_active: pass (llm_total=997) 
+[db] db_patrol_checkpoints_status_active_ru: pass (llm_total=998) 
+[db] db_patrol_checkpoints_list: pass (llm_total=999) 
+[db] db_patrol_checkpoints_list_ru: pass (llm_total=1000) 
+[db] db_patrol_checkpoints_count_ru: pass (llm_total=1001) 
+[db] db_patrol_runs_count_a: pass (llm_total=1002) 
+[db] db_patrol_runs_count_ru: pass (llm_total=1003) 
+[db] db_patrol_runs_count_b: pass (llm_total=1004) 
+[db] db_patrol_runs_fkgroup_patrol_sequences: pass (llm_total=1005) 
+[db] db_patrol_runs_fkgroup_users: fail (llm_total=1008) engine status=error
+[db] db_patrol_runs_fk_patrol_sequences: pass (llm_total=1009) 
+[db] db_patrol_scans_count_a: pass (llm_total=1010) 
+[db] db_patrol_scans_count_ru: pass (llm_total=1011) 
+[db] db_patrol_scans_count_b: pass (llm_total=1012) 
+[db] db_patrol_scans_fkgroup_patrol_checkpoints: pass (llm_total=1013) 
+[db] db_patrol_scans_fkgroup_users: pass (llm_total=1014) 
+[db] db_patrol_scans_date_scanned_at: pass (llm_total=1015) 
+[db] db_patrol_sequence_steps_count_a: pass (llm_total=1016) 
+[db] db_patrol_sequence_steps_count_ru: pass (llm_total=1017) 
+[db] db_patrol_sequence_steps_count_b: pass (llm_total=1018) 
+[db] db_patrol_sequence_steps_fkgroup_patrol_checkpoints: pass (llm_total=1019) 
+[db] db_patrol_sequence_steps_fkgroup_patrol_sequences: pass (llm_total=1020) 
+[db] db_patrol_sequence_steps_fk_patrol_checkpoints: fail (llm_total=1023) engine status=error
+[db] db_patrol_sequences_count_a: pass (llm_total=1024) 
+[db] db_patrol_sequences_status_active: pass (llm_total=1025) 
+[db] db_patrol_sequences_status_active_ru: pass (llm_total=1026) 
+[db] db_patrol_sequences_list: pass (llm_total=1027) 
+[db] db_patrol_sequences_list_ru: pass (llm_total=1028) 
+[db] db_patrol_sequences_count_ru: pass (llm_total=1029) 
+[db] db_payroll_lines_count_a: fail (llm_total=1032) engine status=error
+[db] db_payroll_lines_sum_regular_hours: fail (llm_total=1035) engine status=error
+[db] db_payroll_lines_sum_ot_hours: fail (llm_total=1038) engine status=error
+[db] db_payroll_lines_count_ru: pass (llm_total=1039) 
+[db] db_payroll_lines_group_notes: pass (llm_total=1040) 
+[db] db_payroll_lines_avg_regular_hours: pass (llm_total=1041) 
+[db] db_payroll_runs_count_a: pass (llm_total=1042) 
+[db] db_payroll_runs_status_0: pass (llm_total=1043) 
+[db] db_payroll_runs_status_1: pass (llm_total=1044) 
+[db] db_payroll_runs_status_ru: pass (llm_total=1045) 
+[db] db_payroll_runs_group_status: pass (llm_total=1046) 
+[db] db_payroll_runs_list: pass (llm_total=1047) 
+[db] db_people_contracts_count_a: pass (llm_total=1048) 
+[db] db_people_contracts_status_0: pass (llm_total=1049) 
+[db] db_people_contracts_status_1: pass (llm_total=1050) 
+[db] db_people_contracts_status_ru: pass (llm_total=1051) 
+[db] db_people_contracts_group_status: pass (llm_total=1052) 
+[db] db_people_contracts_list: pass (llm_total=1053) 
+[db] db_people_documents_count_a: pass (llm_total=1054) 
+[db] db_people_documents_status_0: pass (llm_total=1055) 
+[db] db_people_documents_status_1: pass (llm_total=1056) 
+[db] db_people_documents_status_ru: pass (llm_total=1057) 
+[db] db_people_documents_group_status: pass (llm_total=1058) 
+[db] db_people_documents_list: pass (llm_total=1059) 
+[db] db_permission_change_logs_count_a: pass (llm_total=1060) 
+[db] db_permission_change_logs_count_ru: pass (llm_total=1061) 
+[db] db_permission_change_logs_group_target_type: pass (llm_total=1062) 
+[db] db_permission_change_logs_count_b: pass (llm_total=1063) 
+[db] db_permission_change_logs_date_changed_at: pass (llm_total=1064) 
+[db] db_permission_change_logs_distinct_target_type: pass (llm_total=1065) 
+[db] db_permissions_count_a: infra_error (llm_total=1068) infra after retries: HTTP 200
+[db] db_permissions_status_active: fail (llm_total=1071) engine status=error
+[db] db_permissions_status_active_ru: fail (llm_total=1074) engine status=error
+[setup] /ready -> 200 {'status': 'ready', 'checks': {'app_db': {'status': 'up'}, 'business_db': {'status': 'up', 'version': '10.11.14-MariaDB-
+[setup] tokens ready for: ['admin', 'client', 'dispatcher', 'guard1', 'guard2', 'guard_unlinked']
+[setup] LLM budget: used=1074 max=1300
+[db] db_permissions_count_a: infra_error (llm_total=1077) infra after retries: HTTP 200
+[db] db_permissions_list: pass (llm_total=1078) 
+[db] db_permissions_list_ru: pass (llm_total=1079) 
+[db] db_permissions_count_ru: infra_error (llm_total=1080) infra after retries: HTTP 200
+[db] db_portal_access_logs_count_a: pass (llm_total=1081) 
+[db] db_portal_access_logs_count_ru: pass (llm_total=1082) 
+[db] db_portal_access_logs_group_ip: pass (llm_total=1083) 
+[db] db_portal_access_logs_count_b: pass (llm_total=1084) 
+[db] db_portal_access_logs_fkgroup_users: fail (llm_total=1086) expected=[['CCTV Operator', 2], ['Demo Dispatch', 2], ['Guard One', 2], ['Guard Two', 2], ['Supervis
+[db] db_portal_access_logs_date_accessed_at: pass (llm_total=1087) 
+[db] db_report_bi_destinations_count_a: pass (llm_total=1088) 
+[db] db_report_bi_destinations_status_active: pass (llm_total=1089) 
+[db] db_report_bi_destinations_status_active_ru: infra_error (llm_total=1090) infra after retries: HTTP 200
+[db] db_report_bi_destinations_list: pass (llm_total=1091) 
+[db] db_report_bi_destinations_list_ru: pass (llm_total=1092) 
+[db] db_report_bi_destinations_count_ru: pass (llm_total=1093) 
+[db] db_report_custom_definitions_count_a: pass (llm_total=1094) 
+[db] db_report_custom_definitions_status_active: pass (llm_total=1095) 
+[db] db_report_custom_definitions_status_active_ru: pass (llm_total=1096) 
+[db] db_report_custom_definitions_list: pass (llm_total=1097) 
+[db] db_report_custom_definitions_list_ru: pass (llm_total=1098) 
+[db] db_report_custom_definitions_count_ru: pass (llm_total=1099) 
+[db] db_report_jobs_count_a: pass (llm_total=1100) 
+[db] db_report_jobs_list: infra_error (llm_total=1101) infra after retries: HTTP 200
+[db] db_report_jobs_list_ru: infra_error (llm_total=1102) infra after retries: HTTP 200
+[db] db_report_jobs_count_ru: infra_error (llm_total=1103) infra after retries: HTTP 200
+[db] db_report_jobs_count_b: infra_error (llm_total=1104) infra after retries: HTTP 200
+[db] db_report_jobs_fkgroup_users: fail (llm_total=1106) expected=[['System Admin', 10]] got=[{'user_id': 1, 'job_count': 10}]
+[db] db_report_saved_views_count_a: infra_error (llm_total=1107) infra after retries: HTTP 200
+[db] db_report_saved_views_list: infra_error (llm_total=1108) infra after retries: HTTP 200
+[db] db_report_saved_views_list_ru: pass (llm_total=1109) 
+[db] db_report_saved_views_count_ru: pass (llm_total=1110) 
+[db] db_report_saved_views_count_b: pass (llm_total=1111) 
+[db] db_report_saved_views_fkgroup_users: infra_error (llm_total=1112) infra after retries: HTTP 200
+[db] db_report_schedules_count_a: pass (llm_total=1113) 
+[db] db_report_schedules_status_active: infra_error (llm_total=1114) infra after retries: HTTP 200
+[db] db_report_schedules_status_active_ru: infra_error (llm_total=1115) infra after retries: HTTP 200
+[db] db_report_schedules_list: infra_error (llm_total=1116) infra after retries: HTTP 200
+[db] db_report_schedules_list_ru: infra_error (llm_total=1117) infra after retries: HTTP 200
+[db] db_report_schedules_count_ru: infra_error (llm_total=1118) infra after retries: HTTP 200
+[db] db_role_permissions_count_a: infra_error (llm_total=1119) infra after retries: HTTP 200
+[quota-abort] db: 6 consecutive infra errors — provider quota exhausted; aborting category (resume later)
+EXIT=0
